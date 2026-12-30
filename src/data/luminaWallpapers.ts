@@ -4,21 +4,6 @@
  * Shared single source of truth for Note Cover Backgrounds (`MetaBackgroundBanner`)
  * and Studio App Backdrops (`AppBackdrop` stage in `LuminaWorkspacePreview`).
  */
-import alpineNightImg from '../assets/wallpapers/alpine-night.jpg';
-import amberGlassImg from '../assets/wallpapers/amber-glass.jpg';
-import coastalDawnImg from '../assets/wallpapers/coastal-dawn.jpg';
-import deepSeaWhaleImg from '../assets/wallpapers/deep-sea-whale.jpg';
-import duskDunesImg from '../assets/wallpapers/dusk-dunes.jpg';
-import emeraldMistImg from '../assets/wallpapers/emerald-mist.jpg';
-import glacierGlassImg from '../assets/wallpapers/glacier-glass.jpg';
-import midnightRainImg from '../assets/wallpapers/midnight-rain.jpg';
-import monochromeWaveImg from '../assets/wallpapers/monochrome-wave.jpg';
-import oceanWavesImg from '../assets/wallpapers/ocean-waves.jpg';
-import roseQuartzImg from '../assets/wallpapers/rose-quartz.jpg';
-import silkRibbonImg from '../assets/wallpapers/silk-ribbon.jpg';
-import sonomaHorizonImg from '../assets/wallpapers/sonoma-horizon.jpg';
-import violetSilkImg from '../assets/wallpapers/violet-silk.jpg';
-
 export interface CoverWallpaperPreset {
   id: string;
   label: string;
@@ -27,20 +12,20 @@ export interface CoverWallpaperPreset {
 }
 
 export const COVER_WALLPAPERS: CoverWallpaperPreset[] = [
-  { id: 'emerald-mist', label: 'Emerald Mist', value: emeraldMistImg, tone: 'dark' },
-  { id: 'midnight-rain', label: 'Midnight Rain', value: midnightRainImg, tone: 'dark' },
-  { id: 'alpine-night', label: 'Alpine Night', value: alpineNightImg, tone: 'dark' },
-  { id: 'deep-sea-whale', label: 'Deep Sea Whale', value: deepSeaWhaleImg, tone: 'dark' },
-  { id: 'ocean-waves', label: 'Ocean Waves', value: oceanWavesImg, tone: 'dark' },
-  { id: 'glacier-glass', label: 'Glacier Glass', value: glacierGlassImg, tone: 'dark' },
-  { id: 'violet-silk', label: 'Violet Silk', value: violetSilkImg, tone: 'dark' },
-  { id: 'amber-glass', label: 'Amber Glass', value: amberGlassImg, tone: 'dark' },
-  { id: 'dusk-dunes', label: 'Dusk Dunes', value: duskDunesImg, tone: 'dark' },
-  { id: 'sonoma-horizon', label: 'Sonoma Horizon', value: sonomaHorizonImg, tone: 'light' },
-  { id: 'coastal-dawn', label: 'Coastal Dawn', value: coastalDawnImg, tone: 'light' },
-  { id: 'silk-ribbon', label: 'Silk Ribbon', value: silkRibbonImg, tone: 'light' },
-  { id: 'rose-quartz', label: 'Rose Quartz', value: roseQuartzImg, tone: 'light' },
-  { id: 'monochrome-wave', label: 'Monochrome Wave', value: monochromeWaveImg, tone: 'light' },
+  { id: 'emerald-mist', label: 'Emerald Mist', value: '/src/assets/wallpapers/emerald-mist.jpg', tone: 'dark' },
+  { id: 'midnight-rain', label: 'Midnight Rain', value: '/src/assets/wallpapers/midnight-rain.jpg', tone: 'dark' },
+  { id: 'alpine-night', label: 'Alpine Night', value: '/src/assets/wallpapers/alpine-night.jpg', tone: 'dark' },
+  { id: 'deep-sea-whale', label: 'Deep Sea Whale', value: '/src/assets/wallpapers/deep-sea-whale.jpg', tone: 'dark' },
+  { id: 'ocean-waves', label: 'Ocean Waves', value: '/src/assets/wallpapers/ocean-waves.jpg', tone: 'dark' },
+  { id: 'glacier-glass', label: 'Glacier Glass', value: '/src/assets/wallpapers/glacier-glass.jpg', tone: 'dark' },
+  { id: 'violet-silk', label: 'Violet Silk', value: '/src/assets/wallpapers/violet-silk.jpg', tone: 'dark' },
+  { id: 'amber-glass', label: 'Amber Glass', value: '/src/assets/wallpapers/amber-glass.jpg', tone: 'dark' },
+  { id: 'dusk-dunes', label: 'Dusk Dunes', value: '/src/assets/wallpapers/dusk-dunes.jpg', tone: 'dark' },
+  { id: 'sonoma-horizon', label: 'Sonoma Horizon', value: '/src/assets/wallpapers/sonoma-horizon.jpg', tone: 'light' },
+  { id: 'coastal-dawn', label: 'Coastal Dawn', value: '/src/assets/wallpapers/coastal-dawn.jpg', tone: 'light' },
+  { id: 'silk-ribbon', label: 'Silk Ribbon', value: '/src/assets/wallpapers/silk-ribbon.jpg', tone: 'light' },
+  { id: 'rose-quartz', label: 'Rose Quartz', value: '/src/assets/wallpapers/rose-quartz.jpg', tone: 'light' },
+  { id: 'monochrome-wave', label: 'Monochrome Wave', value: '/src/assets/wallpapers/monochrome-wave.jpg', tone: 'light' },
 ];
 
 export interface NoteCoverConfig {

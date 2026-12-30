@@ -1,0 +1,164 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile and synced bookmarks. Contains PII (email) and is readable only by the owner or an admin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "role": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "accessRole": { "type": "string", "enum": ["admin", "member"] },
+        "bio": { "type": "string", "maxLength": 240 },
+        "accentColor": { "type": "string", "maxLength": 16, "pattern": "^#[0-9a-fA-F]{6}$" },
+        "bookmarks": { "type": "array", "description": "Up to 200 bookmarked docPost IDs." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastLoginAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email", "role", "accessRole", "bio", "accentColor", "bookmarks", "createdAt", "lastLoginAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Trusted administrator marker document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "grantedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "grantedBy", "createdAt"]
+    },
+    "DocCategory": {
+      "title": "DocCategory",
+      "description": "Documentation category used to group guides.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 200 },
+        "order": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "description", "order", "updatedAt"]
+    },
+    "DocPost": {
+      "title": "DocPost",
+      "description": "Documentation article. Guests may only read published posts; admins manage drafts and archived posts.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 96, "pattern": "^[a-z0-9-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "excerpt": { "type": "string", "maxLength": 360 },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["published", "draft", "archived"] },
+        "order": { "type": "number" },
+        "featured": { "type": "boolean" },
+        "tags": { "type": "array", "description": "Up to 12 short lowercase tags." },
+        "content": { "type": "string", "minLength": 1, "maxLength": 250000 },
+        "author": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "slug", "title", "excerpt", "categoryId", "status", "order", "featured", "tags", "content", "author", "authorUid", "createdAt", "updatedAt"]
+    },
+    "DocRevision": {
+      "title": "DocRevision",
+      "description": "Admin-only snapshot of a documentation article prior to an edit or status change.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "postId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "excerpt": { "type": "string", "maxLength": 360 },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["published", "draft", "archived"] },
+        "tags": { "type": "array", "description": "Up to 12 short lowercase tags." },
+        "content": { "type": "string", "minLength": 1, "maxLength": 250000 },
+        "author": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "note": { "type": "string", "maxLength": 140 },
+        "wordCount": { "type": "number" },
+        "savedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "postId", "title", "excerpt", "categoryId", "status", "tags", "content", "author", "note", "wordCount", "savedAt"]
+    },
+    "DocFeedback": {
+      "title": "DocFeedback",
+      "description": "Aggregate helpfulness vote counts for a published documentation article.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "helpful": { "type": "number" },
+        "notHelpful": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "helpful", "notHelpful", "updatedAt"]
+    },
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Public documentation portal metadata and default export preferences.",
+      "type": "object",
+      "properties": {
+        "siteName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "tagline": { "type": "string", "maxLength": 280 },
+        "repoUrl": { "type": "string", "maxLength": 240 },
+        "license": { "type": "string", "maxLength": 40 },
+        "adminName": { "type": "string", "maxLength": 60 },
+        "defaultExportTheme": { "type": "string", "enum": ["light", "dark"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["siteName", "tagline", "repoUrl", "license", "adminName", "defaultExportTheme", "updatedAt"]
+    },
+    "AuditEvent": {
+      "title": "AuditEvent",
+      "description": "Admin-only record of security and content lifecycle events.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["auth", "content"] },
+        "action": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "actorId": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "target": { "type": "string", "maxLength": 160 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["category", "action", "actorId", "actorName", "target", "summary", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles and bookmarks. PII-isolated to owner or admin."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Trusted admin role markers keyed by Firebase Auth UID."
+    },
+    "/docCategories/{categoryId}": {
+      "schema": { "$ref": "#/entities/DocCategory" },
+      "description": "Documentation categories (public read, admin write)."
+    },
+    "/docPosts/{postId}": {
+      "schema": { "$ref": "#/entities/DocPost" },
+      "description": "Documentation posts (published public read, admin full CRUD)."
+    },
+    "/docPosts/{postId}/revisions/{revId}": {
+      "schema": { "$ref": "#/entities/DocRevision" },
+      "description": "Admin-only revision history snapshots for each document."
+    },
+    "/docFeedback/{postId}": {
+      "schema": { "$ref": "#/entities/DocFeedback" },
+      "description": "Aggregate helpfulness votes for published documents."
+    },
+    "/siteConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Site configuration document (ID: main)."
+    },
+    "/auditEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/AuditEvent" },
+      "description": "Admin-only activity and security audit events."
+    }
+  }
+}

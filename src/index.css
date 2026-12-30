@@ -265,6 +265,52 @@ html.theme-transitioning *::after {
   animation: lumina-float-slow 5.5s ease-in-out infinite;
 }
 
+/* ==================== LIGHTWEIGHT UI & RESPONSIVE UTILITIES ==================== */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
+}
+
+.lumina-focus-ring:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--signal);
+}
+
+.lumina-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--soft) 25%,
+    var(--surface-elevated) 50%,
+    var(--soft) 75%
+  );
+  background-size: 200% 100%;
+  animation: lumina-shimmer 1.35s ease-in-out infinite;
+}
+
+@keyframes lumina-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.lumina-header-scrolled {
+  background-color: color-mix(in srgb, var(--page) 88%, transparent);
+  border-bottom-color: var(--line-strong);
+  box-shadow: 0 8px 28px -22px rgba(4, 7, 13, 0.45);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

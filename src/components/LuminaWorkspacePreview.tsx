@@ -65,7 +65,20 @@ export function LuminaWorkspacePreview({
   const [backdrop, setBackdrop] = useState<AppBackdropConfig>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_BACKDROP_KEY);
-      if (raw) return { ...DEFAULT_APP_BACKDROP, ...JSON.parse(raw) };
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<AppBackdropConfig> | null;
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          return {
+            enabled: typeof parsed.enabled === 'boolean' ? parsed.enabled : DEFAULT_APP_BACKDROP.enabled,
+            presetId: typeof parsed.presetId === 'string' && parsed.presetId ? parsed.presetId : DEFAULT_APP_BACKDROP.presetId,
+            customImage: typeof parsed.customImage === 'string' ? parsed.customImage : null,
+            padding: Number.isFinite(parsed.padding) ? Math.max(0, Math.min(36, Number(parsed.padding))) : DEFAULT_APP_BACKDROP.padding,
+            borderRadius: Number.isFinite(parsed.borderRadius) ? Math.max(0, Math.min(24, Number(parsed.borderRadius))) : DEFAULT_APP_BACKDROP.borderRadius,
+            blur: Number.isFinite(parsed.blur) ? Math.max(0, Math.min(24, Number(parsed.blur))) : DEFAULT_APP_BACKDROP.blur,
+            dim: Number.isFinite(parsed.dim) ? Math.max(0, Math.min(65, Number(parsed.dim))) : DEFAULT_APP_BACKDROP.dim,
+          };
+        }
+      }
     } catch {
       // ignore storage errors
     }
@@ -75,7 +88,12 @@ export function LuminaWorkspacePreview({
   const [noteCovers, setNoteCovers] = useState<Record<string, NoteCoverConfig | null>>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_COVERS_KEY);
-      if (raw) return { ...DEFAULT_NOTE_COVERS, ...JSON.parse(raw) };
+      if (raw) {
+        const parsed = JSON.parse(raw) as unknown;
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          return { ...DEFAULT_NOTE_COVERS, ...(parsed as Record<string, NoteCoverConfig | null>) };
+        }
+      }
     } catch {
       // ignore storage errors
     }

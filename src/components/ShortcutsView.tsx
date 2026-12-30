@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { Check, Copy, Search } from 'lucide-react';
 import { LUMINA_SHORTCUTS } from '../data/seedDocs';
 import { useCopyFeedback } from '../hooks/useCopyFeedback';
@@ -14,7 +14,7 @@ const SCRIPT_ROWS = [
   { cmd: 'npm run test:rust', purpose: 'Execute crates/lumina_core Cargo unit tests' },
 ];
 
-export function ShortcutsView() {
+export const ShortcutsView = memo(function ShortcutsView() {
   const [platform, setPlatform] = useState<'win' | 'mac'>('win');
   const [query, setQuery] = useState('');
   const { copiedKey: copiedCmd, copyText } = useCopyFeedback(1600);
@@ -104,7 +104,7 @@ export function ShortcutsView() {
               <h2 className="mb-3 font-display text-base font-semibold text-[var(--text)]">
                 {category}
               </h2>
-              <div className="overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface)]">
+              <div className="overflow-x-auto rounded-xl border border-[var(--line)] bg-[var(--surface)]">
                 <table className="w-full border-collapse text-left text-sm">
                   <tbody className="divide-y divide-[var(--line)]">
                     {items.map((item) => {
@@ -151,8 +151,8 @@ export function ShortcutsView() {
           Click any command to copy it to your clipboard.
         </p>
 
-        <div className="mt-5 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface)]">
-          <table className="w-full border-collapse text-left text-sm">
+        <div className="mt-5 overflow-x-auto rounded-xl border border-[var(--line)] bg-[var(--surface)]">
+          <table className="w-full min-w-[520px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-[var(--line)] bg-[var(--soft)]/70">
                 <th className="px-4 py-2.5 text-xs font-semibold text-[var(--muted)]">
@@ -202,4 +202,4 @@ export function ShortcutsView() {
       </section>
     </div>
   );
-}
+});

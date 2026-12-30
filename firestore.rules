@@ -1,0 +1,365 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ── Primitive Helpers ──────────────────────────────────────────────
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'janhamedi49@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerified() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ── Entity Validation Blueprints (verbatim bounds from firebase-blueprint.json) ──
+    function isValidTagsList(tags) {
+      return tags is list &&
+        tags.size() <= 12 &&
+        (tags.size() == 0 || (tags[0] is string && tags[0].size() >= 1 && tags[0].size() <= 32));
+    }
+
+    function isValidBookmarksList(bookmarks) {
+      return bookmarks is list &&
+        bookmarks.size() <= 200 &&
+        (bookmarks.size() == 0 || (bookmarks[0] is string && bookmarks[0].size() >= 1 && bookmarks[0].size() <= 128));
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'uid', 'name', 'email', 'role', 'accessRole',
+        'bio', 'accentColor', 'bookmarks', 'createdAt', 'lastLoginAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'name', 'email', 'role', 'accessRole',
+        'bio', 'accentColor', 'bookmarks', 'createdAt', 'lastLoginAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+      data.role is string && data.role.size() >= 1 && data.role.size() <= 40 &&
+      data.accessRole in ['admin', 'member'] &&
+      data.bio is string && data.bio.size() <= 240 &&
+      data.accentColor is string && data.accentColor.size() <= 16 && data.accentColor.matches('^#[0-9a-fA-F]{6}$') &&
+      isValidBookmarksList(data.bookmarks) &&
+      data.createdAt is timestamp &&
+      data.lastLoginAt is timestamp;
+    }
+
+    function isValidAdminMarker(data) {
+      return data.keys().hasAll(['uid', 'grantedBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'grantedBy', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidDocCategory(data) {
+      return data.keys().hasAll(['id', 'name', 'description', 'order', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'description', 'order', 'updatedAt']) &&
+        isValidId(data.id) && data.id.size() <= 64 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        data.description is string && data.description.size() <= 200 &&
+        data.order is number && data.order >= 1 && data.order <= 9999 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDocPost(data) {
+      return data.keys().hasAll([
+        'id', 'slug', 'title', 'excerpt', 'categoryId', 'status',
+        'order', 'featured', 'tags', 'content', 'author', 'authorUid',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'slug', 'title', 'excerpt', 'categoryId', 'status',
+        'order', 'featured', 'tags', 'content', 'author', 'authorUid',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 96 && data.slug.matches('^[a-z0-9-]+$') &&
+      data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+      data.excerpt is string && data.excerpt.size() <= 360 &&
+      isValidId(data.categoryId) && data.categoryId.size() <= 64 &&
+      data.status in ['published', 'draft', 'archived'] &&
+      data.order is number && data.order >= 1 && data.order <= 9999 &&
+      data.featured is bool &&
+      isValidTagsList(data.tags) &&
+      data.content is string && data.content.size() >= 1 && data.content.size() <= 250000 &&
+      data.author is string && data.author.size() >= 1 && data.author.size() <= 60 &&
+      isValidId(data.authorUid) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidDocRevision(data) {
+      return data.keys().hasAll([
+        'id', 'postId', 'title', 'excerpt', 'categoryId', 'status',
+        'tags', 'content', 'author', 'note', 'wordCount', 'savedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'postId', 'title', 'excerpt', 'categoryId', 'status',
+        'tags', 'content', 'author', 'note', 'wordCount', 'savedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.postId) &&
+      data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+      data.excerpt is string && data.excerpt.size() <= 360 &&
+      isValidId(data.categoryId) && data.categoryId.size() <= 64 &&
+      data.status in ['published', 'draft', 'archived'] &&
+      isValidTagsList(data.tags) &&
+      data.content is string && data.content.size() >= 1 && data.content.size() <= 250000 &&
+      data.author is string && data.author.size() >= 1 && data.author.size() <= 60 &&
+      data.note is string && data.note.size() <= 140 &&
+      data.wordCount is number && data.wordCount >= 0 && data.wordCount <= 200000 &&
+      data.savedAt is timestamp;
+    }
+
+    function isValidDocFeedback(data) {
+      return data.keys().hasAll(['postId', 'helpful', 'notHelpful', 'updatedAt']) &&
+        data.keys().hasOnly(['postId', 'helpful', 'notHelpful', 'updatedAt']) &&
+        isValidId(data.postId) &&
+        data.helpful is number && data.helpful >= 0 &&
+        data.notHelpful is number && data.notHelpful >= 0 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll([
+        'siteName', 'tagline', 'repoUrl', 'license',
+        'adminName', 'defaultExportTheme', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'siteName', 'tagline', 'repoUrl', 'license',
+        'adminName', 'defaultExportTheme', 'updatedAt'
+      ]) &&
+      data.siteName is string && data.siteName.size() >= 1 && data.siteName.size() <= 60 &&
+      data.tagline is string && data.tagline.size() <= 280 &&
+      data.repoUrl is string && data.repoUrl.size() <= 240 &&
+      (data.repoUrl.size() == 0 || data.repoUrl.matches('^https?://.+')) &&
+      data.license is string && data.license.size() <= 40 &&
+      data.adminName is string && data.adminName.size() <= 60 &&
+      data.defaultExportTheme in ['light', 'dark'] &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAuditEvent(data) {
+      return data.keys().hasAll([
+        'category', 'action', 'actorId', 'actorName', 'target', 'summary', 'timestamp'
+      ]) &&
+      data.keys().hasOnly([
+        'category', 'action', 'actorId', 'actorName', 'target', 'summary', 'timestamp'
+      ]) &&
+      data.category in ['auth', 'content'] &&
+      data.action is string && data.action.size() >= 1 && data.action.size() <= 64 &&
+      data.actorId is string && data.actorId.size() <= 128 &&
+      data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 60 &&
+      data.target is string && data.target.size() <= 160 &&
+      data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 200 &&
+      data.timestamp is timestamp;
+    }
+
+    // ── /users/{userId} (PII Isolated) ─────────────────────────────────
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().email == request.auth.token.email &&
+        incoming().accessRole == 'member' &&
+        incoming().createdAt == request.time &&
+        incoming().lastLoginAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().lastLoginAt == request.time && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['accessRole', 'role', 'name', 'bio', 'accentColor', 'bookmarks', 'lastLoginAt'])) ||
+          (isOwner(userId) &&
+            incoming().accessRole == existing().accessRole &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'bio', 'accentColor', 'bookmarks', 'lastLoginAt']))
+        );
+
+      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+    }
+
+    // ── /admins/{userId} (Trusted RBAC Markers) ────────────────────────
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) &&
+        isAdmin() &&
+        isValidAdminMarker(incoming()) &&
+        incoming().uid == userId &&
+        incoming().grantedBy == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+    }
+
+    // ── /docCategories/{categoryId} ────────────────────────────────────
+    match /docCategories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create: if isValidId(categoryId) &&
+        isAdmin() &&
+        isValidDocCategory(incoming()) &&
+        incoming().id == categoryId &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(categoryId) &&
+        isAdmin() &&
+        isValidDocCategory(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'order', 'updatedAt']);
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    // ── /docPosts/{postId} & /revisions/{revId} ────────────────────────
+    match /docPosts/{postId} {
+      allow get: if isValidId(postId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isAdmin();
+
+      allow create: if isValidId(postId) &&
+        isAdmin() &&
+        isValidDocPost(incoming()) &&
+        incoming().id == postId &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/docCategories/$(incoming().categoryId));
+
+      allow update: if isValidId(postId) &&
+        isAdmin() &&
+        isValidDocPost(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'title', 'excerpt', 'categoryId', 'status',
+          'order', 'featured', 'tags', 'content', 'author', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(postId) && isAdmin();
+
+      match /revisions/{revId} {
+        allow get: if isValidId(postId) && isValidId(revId) && isAdmin();
+        allow list: if isAdmin();
+        allow create: if isValidId(postId) &&
+          isValidId(revId) &&
+          isAdmin() &&
+          isValidDocRevision(incoming()) &&
+          incoming().id == revId &&
+          incoming().postId == postId &&
+          incoming().savedAt == request.time &&
+          exists(/databases/$(database)/documents/docPosts/$(postId));
+        allow update: if false;
+        allow delete: if isValidId(postId) && isValidId(revId) && isAdmin();
+      }
+    }
+
+    // ── /docFeedback/{postId} (Public Read, Bounded +1 Votes) ──────────
+    match /docFeedback/{postId} {
+      allow get: if isValidId(postId);
+      allow list: if true;
+
+      allow create: if isValidId(postId) &&
+        isVerified() &&
+        isValidDocFeedback(incoming()) &&
+        incoming().postId == postId &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/docPosts/$(postId)) &&
+        get(/databases/$(database)/documents/docPosts/$(postId)).data.status == 'published' &&
+        (
+          (incoming().helpful == 1 && incoming().notHelpful == 0) ||
+          (incoming().helpful == 0 && incoming().notHelpful == 1) ||
+          isAdmin()
+        );
+
+      allow update: if isValidId(postId) &&
+        isVerified() &&
+        isValidDocFeedback(incoming()) &&
+        incoming().postId == existing().postId &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/docPosts/$(postId)) &&
+        get(/databases/$(database)/documents/docPosts/$(postId)).data.status == 'published' && (
+          isAdmin() ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['helpful', 'updatedAt']) &&
+            incoming().helpful == existing().helpful + 1 &&
+            incoming().notHelpful == existing().notHelpful
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['notHelpful', 'updatedAt']) &&
+            incoming().notHelpful == existing().notHelpful + 1 &&
+            incoming().helpful == existing().helpful
+          )
+        );
+
+      allow delete: if isValidId(postId) && isAdmin();
+    }
+
+    // ── /siteConfig/{configId} ─────────────────────────────────────────
+    match /siteConfig/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if false;
+      allow create, update: if isValidId(configId) &&
+        configId == 'main' &&
+        isAdmin() &&
+        isValidSiteConfig(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // ── /auditEvents/{eventId} (Admin-Only Immutable Log) ──────────────
+    match /auditEvents/{eventId} {
+      allow get: if isValidId(eventId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(eventId) &&
+        isAdmin() &&
+        isValidAuditEvent(incoming()) &&
+        incoming().actorId == request.auth.uid &&
+        incoming().timestamp == request.time;
+      allow update: if false;
+      allow delete: if isValidId(eventId) && isAdmin();
+    }
+  }
+}

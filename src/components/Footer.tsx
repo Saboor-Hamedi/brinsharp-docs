@@ -1,17 +1,28 @@
+import { memo } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import luminaLogo from '../assets/images/lumina-logo.png';
 import { SiteConfig, ViewMode } from '../types/docs';
 
 interface FooterProps {
   config: SiteConfig;
+  isAuthenticated: boolean;
+  isAdmin: boolean;
   onNavigate: (view: ViewMode) => void;
+  onOpenAuth: () => void;
   onOpenExport: () => void;
 }
 
-export function Footer({ config, onNavigate, onOpenExport }: FooterProps) {
+export const Footer = memo(function Footer({
+  config,
+  isAuthenticated,
+  isAdmin,
+  onNavigate,
+  onOpenAuth,
+  onOpenExport,
+}: FooterProps) {
   return (
     <footer className="border-t border-[var(--line)] bg-[var(--page)]">
-      <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-5 px-5 py-8 text-[13.5px] sm:px-8 lg:px-12">
+      <div className="mx-auto flex max-w-[1360px] flex-col items-start justify-between gap-4 px-4 py-8 text-[13px] sm:flex-row sm:items-center sm:px-8 lg:px-12">
         <div className="flex items-center gap-2.5 text-[var(--subtle)]">
           <img
             src={luminaLogo}
@@ -26,12 +37,12 @@ export function Footer({ config, onNavigate, onOpenExport }: FooterProps) {
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-medium text-[var(--muted)]">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-medium text-[var(--muted)] sm:gap-x-6">
           <a
             href={config.repoUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-[var(--signal)]"
+            className="lumina-focus-ring inline-flex items-center gap-1 whitespace-nowrap rounded transition-colors hover:text-[var(--signal)]"
           >
             <span>GitHub</span>
             <ArrowUpRight className="h-3.5 w-3.5" />
@@ -40,40 +51,61 @@ export function Footer({ config, onNavigate, onOpenExport }: FooterProps) {
             href={`${config.repoUrl}/releases`}
             target="_blank"
             rel="noopener noreferrer"
-            className="whitespace-nowrap transition-colors hover:text-[var(--signal)]"
+            className="lumina-focus-ring whitespace-nowrap rounded transition-colors hover:text-[var(--signal)]"
           >
             Releases
           </a>
           <button
             type="button"
             onClick={() => onNavigate('docs')}
-            className="whitespace-nowrap transition-colors hover:text-[var(--signal)]"
+            className="lumina-focus-ring whitespace-nowrap rounded transition-colors hover:text-[var(--signal)]"
           >
             Docs
           </button>
           <button
             type="button"
             onClick={() => onNavigate('shortcuts')}
-            className="whitespace-nowrap transition-colors hover:text-[var(--signal)]"
+            className="lumina-focus-ring whitespace-nowrap rounded transition-colors hover:text-[var(--signal)]"
           >
             Shortcuts
           </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('admin')}
-            className="whitespace-nowrap transition-colors hover:text-[var(--signal)]"
-          >
-            Admin
-          </button>
-          <button
-            type="button"
-            onClick={onOpenExport}
-            className="whitespace-nowrap transition-colors hover:text-[var(--signal)]"
-          >
-            Export Data
-          </button>
+          {isAuthenticated ? (
+            <button
+              type="button"
+              onClick={() => onNavigate('dashboard')}
+              className="lumina-focus-ring whitespace-nowrap rounded transition-colors hover:text-[var(--signal)]"
+            >
+              Dashboard
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              className="lumina-focus-ring whitespace-nowrap rounded transition-colors hover:text-[var(--signal)]"
+            >
+              Sign in
+            </button>
+          )}
+          {isAdmin && (
+            <>
+              <button
+                type="button"
+                onClick={() => onNavigate('admin')}
+                className="lumina-focus-ring whitespace-nowrap rounded transition-colors hover:text-[var(--signal)]"
+              >
+                Admin
+              </button>
+              <button
+                type="button"
+                onClick={onOpenExport}
+                className="lumina-focus-ring whitespace-nowrap rounded transition-colors hover:text-[var(--signal)]"
+              >
+                Export Data
+              </button>
+            </>
+          )}
         </div>
       </div>
     </footer>
   );
-}
+});

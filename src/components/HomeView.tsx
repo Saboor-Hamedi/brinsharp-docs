@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Check, Copy } from 'lucide-react';
 import { computeReadTime } from '../lib/exporters';
 import {
@@ -21,16 +21,18 @@ interface HomeViewProps {
   categories: DocCategory[];
   config: SiteConfig;
   theme: ThemeMode;
+  isAdmin: boolean;
   onReadDocs: (postId?: string) => void;
   onOpenAdmin: () => void;
   onOpenSearch: () => void;
 }
 
-export function HomeView({
+export const HomeView = memo(function HomeView({
   posts,
   categories,
   config,
   theme,
+  isAdmin,
   onReadDocs,
   onOpenAdmin,
 }: HomeViewProps) {
@@ -78,6 +80,26 @@ export function HomeView({
     };
   }, [config.repoUrl]);
 
+  useEffect(() => {
+    const scrollToHash = () => {
+      const rawHash = window.location.hash.replace(/^#/, '');
+      if (!rawHash) return;
+      try {
+        document
+          .getElementById(decodeURIComponent(rawHash))
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch {
+        // ignore malformed hash fragment
+      }
+    };
+    const timer = window.setTimeout(scrollToHash, 60);
+    window.addEventListener('hashchange', scrollToHash);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('hashchange', scrollToHash);
+    };
+  }, []);
+
   const publishedPosts = useMemo(
     () => posts.filter((p) => p.status === 'published').sort((a, b) => a.order - b.order),
     [posts]
@@ -86,6 +108,16 @@ export function HomeView({
   const catMap = useMemo(
     () => new Map(categories.map((c) => [c.id, c.name])),
     [categories]
+  );
+
+  const publishedRows = useMemo(
+    () =>
+      publishedPosts.map((post) => ({
+        post,
+        catName: catMap.get(post.categoryId) ?? 'General',
+        readTime: computeReadTime(post.content),
+      })),
+    [publishedPosts, catMap]
   );
 
   const heroDownloadUrl = getPrimaryAssetUrl(release, detectedOs);
@@ -209,7 +241,7 @@ export function HomeView({
       {/* ==================== ACT II: INTERACTIVE LUMINA INTERFACE ==================== */}
       <section
         id="try-lumina"
-        className="border-t border-[var(--line)] bg-[var(--gallery)] py-20 lg:py-28"
+        className="scroll-mt-[72px] border-t border-[var(--line)] bg-[var(--gallery)] py-20 lg:py-28"
       >
         <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
@@ -298,7 +330,7 @@ export function HomeView({
       {/* ==================== ACT IV: LIVE DOCUMENTATION INDEX ==================== */}
       <section
         id="docs-index"
-        className="border-y border-[var(--line)] bg-[var(--gallery)] py-20 lg:py-28"
+        className="scroll-mt-[72px] border-y border-[var(--line)] bg-[var(--gallery)] py-20 lg:py-28"
       >
         <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
@@ -307,18 +339,20 @@ export function HomeView({
                 03 / DOCUMENTATION
               </p>
               <h2 className="mt-3 font-display text-[clamp(2.1rem,4.2vw,3.5rem)] font-bold leading-[1.06] tracking-[-0.035em] text-[var(--text)]">
-                Guides &amp; reference, live from Admin.
+                Guides &amp; reference, ready to read.
               </h2>
             </div>
 
             <div className="flex items-center gap-5 text-sm font-medium">
-              <button
-                type="button"
-                onClick={onOpenAdmin}
-                className="text-[var(--muted)] transition-colors hover:text-[var(--text)]"
-              >
-                Manage Posts
-              </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={onOpenAdmin}
+                  className="text-[var(--muted)] transition-colors hover:text-[var(--text)]"
+                >
+                  Manage Posts
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => onReadDocs(publishedPosts[0]?.id)}
@@ -331,7 +365,7 @@ export function HomeView({
           </div>
 
           <div className="mt-12 divide-y divide-[var(--line)] border-y border-[var(--line-strong)]">
-            {publishedPosts.map((post, idx) => (
+            {publishedRows.map(({ post, catName, readTime }, idx) => (
               <button
                 key={post.id}
                 type="button"
@@ -351,7 +385,7 @@ export function HomeView({
                 </div>
                 <div className="flex shrink-0 items-center gap-3 font-mono text-xs text-[var(--subtle)]">
                   <span>
-                    {catMap.get(post.categoryId) ?? 'General'} · {computeReadTime(post.content)} min
+                    {catName} · {readTime} min
                   </span>
                   <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1 group-hover:text-[var(--signal)]" />
                 </div>
@@ -362,7 +396,7 @@ export function HomeView({
       </section>
 
       {/* ==================== ACT V: ORIGINAL LUMINA MANIFESTO ==================== */}
-      <section id="principles" className="bg-[var(--page)] py-20 lg:py-32">
+      <section id="principles" className="scroll-mt-[72px] bg-[var(--page)] py-20 lg:py-32">
         <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12">
           <div>
             <p className="font-mono text-[12px] font-semibold tracking-[0.12em] text-[var(--signal)]">
@@ -425,4 +459,4 @@ export function HomeView({
       />
     </div>
   );
-}
+});

@@ -1,6 +1,34 @@
-import React, { useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import React, { memo, useMemo, useState } from 'react';
+import { Check, Copy, Link2 } from 'lucide-react';
 import { slugify } from './exporters';
+
+const HeadingAnchor = memo(function HeadingAnchor({ id }: { id: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      const url = `${window.location.origin}${window.location.pathname}${window.location.search}#${id}`;
+      window.history.replaceState(null, '', `#${id}`);
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // clipboard unavailable
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={() => void handleCopy()}
+      aria-label="Copy section link"
+      title="Copy section link"
+      className="no-print ml-2 inline-flex align-middle opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100 text-[var(--subtle)] hover:text-[var(--signal)]"
+    >
+      {copied ? <Check className="h-3.5 w-3.5 text-[var(--signal)]" /> : <Link2 className="h-3.5 w-3.5" />}
+    </button>
+  );
+});
 
 function isSafeUrl(url: string): boolean {
   const trimmed = url.trim();
@@ -13,7 +41,7 @@ function isSafeUrl(url: string): boolean {
   }
 }
 
-function CodeBlock({ code, language }: { code: string; language: string }) {
+const CodeBlock = memo(function CodeBlock({ code, language }: { code: string; language: string }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -54,7 +82,7 @@ function CodeBlock({ code, language }: { code: string; language: string }) {
       </pre>
     </div>
   );
-}
+});
 
 function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
   const tokenRegex =
@@ -129,19 +157,26 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
   });
 }
 
-export function MarkdownRenderer({ content }: { content: string }) {
-  const lines = content.split('\n');
-  const blocks: React.ReactNode[] = [];
-  const headingCount = new Map<string, number>();
-  let i = 0;
+export const MarkdownRenderer = memo(function MarkdownRenderer({
+  content,
+}: {
+  content: string;
+}) {
+  const blocks = useMemo(() => {
+    const lines = content.split('\n');
+    const out: React.ReactNode[] = [];
+    const headingCount = new Map<string, number>();
+    let i = 0;
 
-  const getHeadingId = (text: string) => {
-    const clean = text.replace(/`/g, '').replace(/\*\*/g, '').trim();
-    const base = slugify(clean);
-    const count = headingCount.get(base) ?? 0;
-    headingCount.set(base, count + 1);
-    return count === 0 ? base : `${base}-${count}`;
-  };
+    const getHeadingId = (text: string) => {
+      const clean = text.replace(/`/g, '').replace(/\*\*/g, '').trim();
+      const base = slugify(clean);
+      const count = headingCount.get(base) ?? 0;
+      headingCount.set(base, count + 1);
+      return count === 0 ? base : `${base}-${count}`;
+    };
+
+    const blocks = out;
 
   while (i < lines.length) {
     const line = lines[i];
@@ -181,9 +216,10 @@ export function MarkdownRenderer({ content }: { content: string }) {
           <h2
             key={`h2-${i}`}
             id={id}
-            className="text-balance mt-11 mb-4 scroll-mt-24 border-b border-[var(--line)] pb-2.5 font-display text-xl font-semibold tracking-tight text-[var(--text)] sm:text-2xl"
+            className="group text-balance mt-11 mb-4 scroll-mt-24 border-b border-[var(--line)] pb-2.5 font-display text-xl font-semibold tracking-tight text-[var(--text)] sm:text-2xl"
           >
             {renderInline(text, `h2-${i}`)}
+            <HeadingAnchor id={id} />
           </h2>
         );
       } else if (level === 3) {
@@ -191,9 +227,10 @@ export function MarkdownRenderer({ content }: { content: string }) {
           <h3
             key={`h3-${i}`}
             id={id}
-            className="mt-8 mb-3 scroll-mt-24 font-display text-lg font-semibold tracking-tight text-[var(--text)]"
+            className="group mt-8 mb-3 scroll-mt-24 font-display text-lg font-semibold tracking-tight text-[var(--text)]"
           >
             {renderInline(text, `h3-${i}`)}
+            <HeadingAnchor id={id} />
           </h3>
         );
       } else {
@@ -282,12 +319,15 @@ export function MarkdownRenderer({ content }: { content: string }) {
       }
       const joined = quoteLines.join(' ');
       const isWarning = /\*\*Warning:\*\*/i.test(joined);
+      const isTip = /\*\*Tip:\*\*/i.test(joined);
       blocks.push(
         <div
           key={`quote-${i}`}
           className={`my-6 rounded-lg border p-4 text-[15px] leading-relaxed ${
             isWarning
               ? 'border-amber-500/25 bg-amber-500/10 text-amber-950 dark:text-amber-200'
+              : isTip
+              ? 'border-[var(--signal)]/25 bg-[var(--signal-soft)] text-[var(--text)]'
               : 'border-[var(--line)] bg-[var(--soft)]/70 text-[var(--muted)]'
           }`}
         >
@@ -398,5 +438,8 @@ export function MarkdownRenderer({ content }: { content: string }) {
     );
   }
 
+    return blocks;
+  }, [content]);
+
   return <div className="max-w-[72ch]">{blocks}</div>;
-}
+});

@@ -24,6 +24,7 @@ import {
 } from '../lib/exporters';
 import { DocCategory, DocPost, SiteConfig, ThemeMode } from '../types/docs';
 import { ConfirmDialog } from './ConfirmDialog';
+import { ToggleSwitch } from './ToggleSwitch';
 
 interface ExportCenterProps {
   posts: DocPost[];
@@ -208,15 +209,11 @@ export function ExportCenter({
         </div>
 
         <div className="flex flex-wrap items-center gap-4">
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[var(--muted)]">
-            <input
-              type="checkbox"
-              checked={includeUnpublished}
-              onChange={(e) => setIncludeUnpublished(e.target.checked)}
-              className="h-4 w-4 rounded border-[var(--line-strong)] bg-[var(--soft)] text-[var(--signal)] focus:ring-[var(--signal)]"
-            />
-            <span>Include drafts &amp; archived</span>
-          </label>
+          <ToggleSwitch
+            checked={includeUnpublished}
+            onChange={setIncludeUnpublished}
+            label="Include drafts & archived"
+          />
 
           <div className="flex items-center gap-1 rounded-lg border border-[var(--line)] bg-[var(--soft)] p-1">
             <button

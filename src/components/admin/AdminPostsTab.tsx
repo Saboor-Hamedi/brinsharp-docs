@@ -1,11 +1,14 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import {
   Copy,
   Download,
   Edit3,
   Eye,
   Plus,
+  RotateCcw,
   Search,
+  Star,
+  ThumbsUp,
   Trash2,
 } from 'lucide-react';
 import {
@@ -13,7 +16,7 @@ import {
   exportSinglePostAsMarkdown,
   formatDateShort,
 } from '../../lib/exporters';
-import { DocCategory, DocPost, DocStatus } from '../../types/docs';
+import { DocCategory, DocFeedback, DocPost, DocStatus } from '../../types/docs';
 import { LuminaDropdown } from '../LuminaDropdown';
 
 const STATUS_LABEL: Record<DocStatus, string> = {
@@ -28,26 +31,36 @@ const STATUS_COLOR: Record<DocStatus, string> = {
   archived: 'text-[var(--subtle)]',
 };
 
+const STATUS_OPTIONS = [
+  { value: 'published' as DocStatus, label: STATUS_LABEL.published, swatch: '#47c99f' },
+  { value: 'draft' as DocStatus, label: STATUS_LABEL.draft, swatch: '#fbbf24' },
+  { value: 'archived' as DocStatus, label: STATUS_LABEL.archived, swatch: '#6e7d96' },
+];
+
 interface AdminPostsTabProps {
   posts: DocPost[];
   categories: DocCategory[];
+  feedbackMap: Record<string, DocFeedback>;
   onNewPost: () => void;
   onEditPost: (post: DocPost) => void;
   onDuplicatePost: (post: DocPost) => void;
   onRequestDelete: (post: DocPost) => void;
   onStatusChange: (postId: string, status: DocStatus) => void;
+  onToggleFeatured: (postId: string, featured: boolean) => void;
   onViewPost: (postId: string) => void;
   onNotify: (message: string) => void;
 }
 
-export function AdminPostsTab({
+export const AdminPostsTab = memo(function AdminPostsTab({
   posts,
   categories,
+  feedbackMap,
   onNewPost,
   onEditPost,
   onDuplicatePost,
   onRequestDelete,
   onStatusChange,
+  onToggleFeatured,
   onViewPost,
   onNotify,
 }: AdminPostsTabProps) {
@@ -61,62 +74,117 @@ export function AdminPostsTab({
     [categories]
   );
 
-  const stats = useMemo(() => {
-    const published = posts.filter((p) => p.status === 'published').length;
-    const drafts = posts.filter((p) => p.status === 'draft').length;
-    const totalWords = posts.reduce((acc, p) => acc + computeWordCount(p.content), 0);
-    return { total: posts.length, published, drafts, totalWords };
-  }, [posts]);
+  // Precompute word counts & category labels once per dataset change
+  const enrichedPosts = useMemo(
+    () =>
+      posts.map((post) => {
+        const fb = feedbackMap[post.id] ?? { helpful: 0, notHelpful: 0 };
+        return {
+          post,
+          catName: catMap.get(post.categoryId) ?? 'General',
+          wordCount: computeWordCount(post.content),
+          helpful: fb.helpful,
+          notHelpful: fb.notHelpful,
+        };
+      }),
+    [posts, catMap, feedbackMap]
+  );
 
-  const filteredPosts = useMemo(() => {
+  const stats = useMemo(() => {
+    let published = 0;
+    let drafts = 0;
+    let totalWords = 0;
+    let helpfulVotes = 0;
+    for (const item of enrichedPosts) {
+      if (item.post.status === 'published') published += 1;
+      else if (item.post.status === 'draft') drafts += 1;
+      totalWords += item.wordCount;
+      helpfulVotes += item.helpful;
+    }
+    return { total: enrichedPosts.length, published, drafts, totalWords, helpfulVotes };
+  }, [enrichedPosts]);
+
+  const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = posts.filter((p) => {
-      if (statusFilter !== 'all' && p.status !== statusFilter) return false;
-      if (categoryFilter !== 'all' && p.categoryId !== categoryFilter) return false;
+    const list = enrichedPosts.filter(({ post }) => {
+      if (statusFilter !== 'all' && post.status !== statusFilter) return false;
+      if (categoryFilter !== 'all' && post.categoryId !== categoryFilter) return false;
       if (!q) return true;
       return (
-        p.title.toLowerCase().includes(q) ||
-        p.slug.toLowerCase().includes(q) ||
-        p.tags.some((t) => t.toLowerCase().includes(q))
+        post.title.toLowerCase().includes(q) ||
+        post.slug.toLowerCase().includes(q) ||
+        post.tags.some((t) => t.toLowerCase().includes(q))
       );
     });
 
     return list.sort((a, b) => {
-      if (sortBy === 'updated') return b.updatedAt.localeCompare(a.updatedAt);
-      if (sortBy === 'title') return a.title.localeCompare(b.title);
-      if (sortBy === 'words') return computeWordCount(b.content) - computeWordCount(a.content);
-      return a.order - b.order;
+      if (sortBy === 'updated') return b.post.updatedAt.localeCompare(a.post.updatedAt);
+      if (sortBy === 'title') return a.post.title.localeCompare(b.post.title);
+      if (sortBy === 'words') return b.wordCount - a.wordCount;
+      return a.post.order - b.post.order;
     });
-  }, [posts, search, statusFilter, categoryFilter, sortBy]);
+  }, [enrichedPosts, search, statusFilter, categoryFilter, sortBy]);
+
+  const hasFilters = search.trim() !== '' || statusFilter !== 'all' || categoryFilter !== 'all';
+
+  const clearFilters = () => {
+    setSearch('');
+    setStatusFilter('all');
+    setCategoryFilter('all');
+  };
 
   return (
     <div className="space-y-6">
+      {/* Compact clickable hairline KPI strip */}
       <div className="grid grid-cols-2 divide-y divide-[var(--line)] border-y border-[var(--line)] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
         {[
-          { label: 'Total Posts', value: stats.total },
-          { label: 'Published', value: stats.published },
-          { label: 'Drafts', value: stats.drafts },
-          { label: 'Total Words', value: stats.totalWords.toLocaleString() },
-        ].map((stat) => (
-          <div key={stat.label} className="px-4 py-4 first:pl-0 sm:px-5">
-            <p className="text-xs font-medium text-[var(--subtle)]">{stat.label}</p>
-            <p className="tabular-nums mt-1 font-display text-2xl font-semibold text-[var(--text)]">
-              {stat.value}
-            </p>
-          </div>
-        ))}
+          { label: 'Total Posts', value: stats.total, target: 'all' as const },
+          { label: 'Published', value: stats.published, target: 'published' as const },
+          { label: 'Drafts', value: stats.drafts, target: 'draft' as const },
+          { label: 'Total Words', value: stats.totalWords.toLocaleString(), target: null },
+        ].map((stat, idx) => {
+          const padClass =
+            idx === 0 ? 'pr-4 sm:pr-5' : idx % 2 === 1 ? 'pl-4 sm:px-5' : 'pr-4 sm:px-5';
+          const isActive = stat.target !== null && statusFilter === stat.target;
+          if (stat.target === null) {
+            return (
+              <div key={stat.label} className={`py-4 ${padClass}`}>
+                <p className="text-xs font-medium text-[var(--subtle)]">{stat.label}</p>
+                <p className="tabular-nums mt-1 font-display text-2xl font-semibold text-[var(--text)]">
+                  {stat.value}
+                </p>
+              </div>
+            );
+          }
+          return (
+            <button
+              key={stat.label}
+              type="button"
+              onClick={() => setStatusFilter(stat.target)}
+              className={`lumina-focus-ring py-4 text-left transition-colors hover:text-[var(--signal)] ${padClass}`}
+            >
+              <p className={`text-xs font-medium ${isActive ? 'text-[var(--signal)]' : 'text-[var(--subtle)]'}`}>
+                {stat.label}
+              </p>
+              <p className="tabular-nums mt-1 font-display text-2xl font-semibold text-[var(--text)]">
+                {stat.value}
+              </p>
+            </button>
+          );
+        })}
       </div>
 
+      {/* Filter & Sort Bar */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative flex-1 sm:flex-none">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--subtle)]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search posts..."
-              className="w-56 rounded-lg border border-[var(--line)] bg-[var(--surface)] py-1.5 pl-8 pr-3 text-xs text-[var(--text)] placeholder:text-[var(--subtle)] focus:border-[var(--signal)] focus:outline-none"
+              placeholder="Search title, slug, tag..."
+              className="lumina-focus-ring w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] py-1.5 pl-8 pr-3 text-xs text-[var(--text)] placeholder:text-[var(--subtle)] focus:border-[var(--signal)] sm:w-56"
             />
           </div>
 
@@ -148,74 +216,189 @@ export function AdminPostsTab({
           />
         </div>
 
-        <div className="inline-flex items-center gap-0.5 self-start rounded-lg border border-[var(--line)] bg-[var(--soft)] p-1">
-          {(['all', 'published', 'draft', 'archived'] as const).map((st) => (
-            <button
-              key={st}
-              type="button"
-              onClick={() => setStatusFilter(st)}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium capitalize transition-colors ${
-                statusFilter === st
-                  ? 'bg-[var(--surface-elevated)] text-[var(--text)] shadow-sm'
-                  : 'text-[var(--muted)] hover:text-[var(--text)]'
-              }`}
-            >
-              {st}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {hasFilters && (
+            <span className="tabular-nums text-xs text-[var(--subtle)]">
+              {filteredRows.length} of {posts.length}
+            </span>
+          )}
+          <div className="no-scrollbar inline-flex max-w-full items-center gap-0.5 self-start overflow-x-auto rounded-lg border border-[var(--line)] bg-[var(--soft)] p-1">
+            {(['all', 'published', 'draft', 'archived'] as const).map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`lumina-focus-ring shrink-0 rounded-md px-2.5 py-1 text-xs font-medium capitalize transition-colors ${
+                  statusFilter === st
+                    ? 'bg-[var(--surface-elevated)] text-[var(--text)] shadow-sm'
+                    : 'text-[var(--muted)] hover:text-[var(--text)]'
+                }`}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-[var(--line)] bg-[var(--surface)]">
-        <table className="w-full min-w-[760px] border-collapse text-left text-sm">
-          <thead>
-            <tr className="border-b border-[var(--line)] bg-[var(--soft)]/70 text-xs font-semibold text-[var(--muted)]">
-              <th className="w-12 px-4 py-2.5">#</th>
-              <th className="px-4 py-2.5">Title</th>
-              <th className="px-4 py-2.5">Category</th>
-              <th className="px-4 py-2.5">Status</th>
-              <th className="px-4 py-2.5 text-right">Words</th>
-              <th className="px-4 py-2.5 text-right">Updated</th>
-              <th className="px-4 py-2.5 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--line)]">
-            {filteredPosts.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="px-4 py-12 text-center text-sm text-[var(--subtle)]">
-                  No posts match your current filters.
-                  <div className="mt-3">
-                    <button
-                      type="button"
-                      onClick={onNewPost}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--signal)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--signal-hot)]"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>Create Post</span>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ) : (
-              filteredPosts.map((post) => {
-                const catName = catMap.get(post.categoryId) ?? 'General';
-                const wordCount = computeWordCount(post.content);
-                return (
-                  <tr
-                    key={post.id}
-                    className="transition-colors hover:bg-[var(--soft)]/60"
+      {/* Empty State */}
+      {filteredRows.length === 0 ? (
+        <div className="soothing-card rounded-2xl px-6 py-14 text-center">
+          <p className="text-sm text-[var(--muted)]">No posts match your current filters.</p>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="lumina-focus-ring inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--line-strong)]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Clear Filters</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onNewPost}
+              className="lumina-focus-ring inline-flex items-center gap-1.5 rounded-lg bg-[var(--signal)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--signal-hot)]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Create Post</span>
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* Mobile Card List (zero horizontal table scrolling on phones) */}
+          <div className="space-y-3 md:hidden">
+            {filteredRows.map(({ post, catName, wordCount, helpful }) => (
+              <div key={post.id} className="soothing-card rounded-xl p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => onEditPost(post)}
+                    className="min-w-0 text-left"
                   >
+                    <p className="truncate font-display text-sm font-semibold text-[var(--text)]">
+                      {post.title}
+                    </p>
+                    <p className="mt-0.5 text-xs text-[var(--subtle)]">
+                      {catName} · {wordCount} words · {formatDateShort(post.updatedAt)}
+                      {helpful > 0 ? ` · ${helpful} helpful` : ''}
+                    </p>
+                  </button>
+                  <LuminaDropdown<DocStatus>
+                    ariaLabel={`Change status for ${post.title}`}
+                    value={post.status}
+                    onChange={(val) => onStatusChange(post.id, val)}
+                    variant="inline"
+                    size="xs"
+                    searchable={false}
+                    menuWidth={160}
+                    className={STATUS_COLOR[post.status]}
+                    options={STATUS_OPTIONS}
+                  />
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-1 border-t border-[var(--line)] pt-2.5">
+                  <button
+                    type="button"
+                    aria-pressed={post.featured}
+                    onClick={() => onToggleFeatured(post.id, !post.featured)}
+                    className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors ${
+                      post.featured
+                        ? 'text-amber-500 hover:bg-amber-500/10'
+                        : 'text-[var(--subtle)] hover:bg-[var(--soft)] hover:text-[var(--text)]'
+                    }`}
+                  >
+                    <Star className={`h-3.5 w-3.5 ${post.featured ? 'fill-current' : ''}`} />
+                    <span>{post.featured ? 'Featured' : 'Feature'}</span>
+                  </button>
+                  <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => onViewPost(post.id)}
+                    aria-label={`View ${post.title}`}
+                    className="rounded-lg p-2 text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--text)]"
+                  >
+                    <Eye className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onEditPost(post)}
+                    aria-label={`Edit ${post.title}`}
+                    className="rounded-lg p-2 text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--text)]"
+                  >
+                    <Edit3 className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDuplicatePost(post)}
+                    aria-label={`Duplicate ${post.title}`}
+                    className="rounded-lg p-2 text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--text)]"
+                  >
+                    <Copy className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      exportSinglePostAsMarkdown(post, catName);
+                      onNotify(`Downloaded "${post.slug}.md".`);
+                    }}
+                    aria-label={`Export ${post.title}`}
+                    className="rounded-lg p-2 text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--text)]"
+                  >
+                    <Download className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onRequestDelete(post)}
+                    aria-label={`Delete ${post.title}`}
+                    className="rounded-lg p-2 text-[var(--muted)] hover:bg-rose-500/10 hover:text-rose-400"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop High-Density Table */}
+          <div className="hidden overflow-x-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] md:block">
+            <table className="w-full min-w-[780px] border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-[var(--line)] bg-[var(--soft)]/60 text-xs font-semibold text-[var(--muted)]">
+                  <th className="w-12 px-4 py-2.5">#</th>
+                  <th className="px-4 py-2.5">Title</th>
+                  <th className="px-4 py-2.5">Category</th>
+                  <th className="px-4 py-2.5">Status</th>
+                  <th className="px-4 py-2.5 text-right">Helpful</th>
+                  <th className="px-4 py-2.5 text-right">Words</th>
+                  <th className="px-4 py-2.5 text-right">Updated</th>
+                  <th className="px-4 py-2.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--line)]">
+                {filteredRows.map(({ post, catName, wordCount, helpful, notHelpful }) => (
+                  <tr key={post.id} className="transition-colors hover:bg-[var(--soft)]/50">
                     <td className="tabular-nums px-4 py-3 font-mono text-xs text-[var(--subtle)]">
                       {String(post.order).padStart(2, '0')}
                     </td>
                     <td className="px-4 py-3">
-                      <button
-                        type="button"
-                        onClick={() => onEditPost(post)}
-                        className="text-left font-medium text-[var(--text)] transition-colors hover:text-[var(--signal)]"
-                      >
-                        {post.title}
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => onEditPost(post)}
+                          className="lumina-focus-ring rounded text-left font-medium text-[var(--text)] transition-colors hover:text-[var(--signal)]"
+                        >
+                          {post.title}
+                        </button>
+                        {post.featured && (
+                          <Star
+                            aria-label="Featured post"
+                            className="h-3.5 w-3.5 shrink-0 fill-amber-400 text-amber-400"
+                          />
+                        )}
+                      </div>
                       <p className="mt-0.5 font-mono text-[11px] text-[var(--subtle)]">
                         /{post.slug}
                       </p>
@@ -233,12 +416,18 @@ export function AdminPostsTab({
                         searchable={false}
                         menuWidth={168}
                         className={STATUS_COLOR[post.status]}
-                        options={[
-                          { value: 'published', label: STATUS_LABEL.published, swatch: '#47c99f' },
-                          { value: 'draft', label: STATUS_LABEL.draft, swatch: '#fbbf24' },
-                          { value: 'archived', label: STATUS_LABEL.archived, swatch: '#6e7d96' },
-                        ]}
+                        options={STATUS_OPTIONS}
                       />
+                    </td>
+                    <td className="tabular-nums whitespace-nowrap px-4 py-3 text-right font-mono text-xs text-[var(--subtle)]">
+                      {helpful > 0 || notHelpful > 0 ? (
+                        <span className="inline-flex items-center gap-1 text-[var(--signal)]">
+                          <ThumbsUp className="h-3 w-3" />
+                          <span>{helpful}</span>
+                        </span>
+                      ) : (
+                        '—'
+                      )}
                     </td>
                     <td className="tabular-nums whitespace-nowrap px-4 py-3 text-right font-mono text-xs text-[var(--muted)]">
                       {wordCount}
@@ -247,13 +436,27 @@ export function AdminPostsTab({
                       {formatDateShort(post.updatedAt)}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right">
-                      <div className="inline-flex items-center gap-1">
+                      <div className="inline-flex items-center gap-0.5">
+                        <button
+                          type="button"
+                          aria-pressed={post.featured}
+                          onClick={() => onToggleFeatured(post.id, !post.featured)}
+                          title={post.featured ? 'Remove from featured' : 'Mark as featured'}
+                          aria-label={post.featured ? `Unfeature ${post.title}` : `Feature ${post.title}`}
+                          className={`rounded-md p-1.5 transition-colors ${
+                            post.featured
+                              ? 'text-amber-500 hover:bg-amber-500/10'
+                              : 'text-[var(--muted)] hover:bg-[var(--soft)] hover:text-amber-500'
+                          }`}
+                        >
+                          <Star className={`h-3.5 w-3.5 ${post.featured ? 'fill-current' : ''}`} />
+                        </button>
                         <button
                           type="button"
                           onClick={() => onViewPost(post.id)}
                           title="View in Docs"
                           aria-label={`View ${post.title}`}
-                          className="rounded p-1.5 text-[var(--muted)] transition-colors hover:bg-[var(--soft)] hover:text-[var(--text)]"
+                          className="rounded-md p-1.5 text-[var(--muted)] transition-colors hover:bg-[var(--soft)] hover:text-[var(--text)]"
                         >
                           <Eye className="h-3.5 w-3.5" />
                         </button>
@@ -262,7 +465,7 @@ export function AdminPostsTab({
                           onClick={() => onEditPost(post)}
                           title="Edit post"
                           aria-label={`Edit ${post.title}`}
-                          className="rounded p-1.5 text-[var(--muted)] transition-colors hover:bg-[var(--soft)] hover:text-[var(--text)]"
+                          className="rounded-md p-1.5 text-[var(--muted)] transition-colors hover:bg-[var(--soft)] hover:text-[var(--text)]"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
                         </button>
@@ -271,7 +474,7 @@ export function AdminPostsTab({
                           onClick={() => onDuplicatePost(post)}
                           title="Duplicate post"
                           aria-label={`Duplicate ${post.title}`}
-                          className="rounded p-1.5 text-[var(--muted)] transition-colors hover:bg-[var(--soft)] hover:text-[var(--text)]"
+                          className="rounded-md p-1.5 text-[var(--muted)] transition-colors hover:bg-[var(--soft)] hover:text-[var(--text)]"
                         >
                           <Copy className="h-3.5 w-3.5" />
                         </button>
@@ -283,7 +486,7 @@ export function AdminPostsTab({
                           }}
                           title="Export Markdown"
                           aria-label={`Export ${post.title} as Markdown`}
-                          className="rounded p-1.5 text-[var(--muted)] transition-colors hover:bg-[var(--soft)] hover:text-[var(--text)]"
+                          className="rounded-md p-1.5 text-[var(--muted)] transition-colors hover:bg-[var(--soft)] hover:text-[var(--text)]"
                         >
                           <Download className="h-3.5 w-3.5" />
                         </button>
@@ -292,19 +495,19 @@ export function AdminPostsTab({
                           onClick={() => onRequestDelete(post)}
                           title="Delete post"
                           aria-label={`Delete ${post.title}`}
-                          className="rounded p-1.5 text-[var(--muted)] transition-colors hover:bg-red-500/10 hover:text-red-500 dark:hover:text-red-400"
+                          className="rounded-md p-1.5 text-[var(--muted)] transition-colors hover:bg-rose-500/10 hover:text-rose-400"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </td>
                   </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </div>
   );
-}
+});

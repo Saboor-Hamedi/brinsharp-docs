@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { ShieldCheck, Trash2 } from 'lucide-react';
 import { slugify } from '../../lib/exporters';
-import { hashPasscode } from '../../lib/storage';
 import { DocCategory, DocPost, SiteConfig } from '../../types/docs';
 
 interface AdminSettingsTabProps {
@@ -26,7 +25,6 @@ export function AdminSettingsTab({
   const [repoUrl, setRepoUrl] = useState(config.repoUrl);
   const [adminName, setAdminName] = useState(config.adminName);
   const [newCategoryName, setNewCategoryName] = useState('');
-  const [passcodeInput, setPasscodeInput] = useState('');
 
   useEffect(() => {
     setSiteName(config.siteName);
@@ -34,6 +32,12 @@ export function AdminSettingsTab({
     setRepoUrl(config.repoUrl);
     setAdminName(config.adminName);
   }, [config.siteName, config.tagline, config.repoUrl, config.adminName]);
+
+  const isDirty =
+    siteName !== config.siteName ||
+    tagline !== config.tagline ||
+    repoUrl !== config.repoUrl ||
+    adminName !== config.adminName;
 
   const handleSaveSettings = (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,30 +49,6 @@ export function AdminSettingsTab({
       adminName: adminName.trim() || 'Admin',
     });
     onNotify('Site settings saved.');
-  };
-
-  const handleSetPasscode = async () => {
-    if (passcodeInput.trim().length < 4) {
-      onNotify('Passcode must be at least 4 characters.');
-      return;
-    }
-    const hash = await hashPasscode(passcodeInput.trim());
-    onUpdateConfig({
-      ...config,
-      adminLockEnabled: true,
-      adminPasscodeHash: hash,
-    });
-    setPasscodeInput('');
-    onNotify('Local admin passcode enabled.');
-  };
-
-  const handleRemovePasscode = () => {
-    onUpdateConfig({
-      ...config,
-      adminLockEnabled: false,
-      adminPasscodeHash: null,
-    });
-    onNotify('Local admin passcode disabled.');
   };
 
   const handleAddCategory = (e: React.FormEvent) => {
@@ -148,12 +128,18 @@ export function AdminSettingsTab({
           />
         </div>
 
-        <button
-          type="submit"
-          className="rounded-lg bg-[var(--signal)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--signal-hot)]"
-        >
-          Save Settings
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            type="submit"
+            disabled={!isDirty}
+            className="lumina-focus-ring rounded-lg bg-[var(--signal)] px-4 py-2 text-xs font-semibold text-white transition-opacity hover:bg-[var(--signal-hot)] disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            {isDirty ? 'Save Settings' : 'All Changes Saved'}
+          </button>
+          {isDirty && (
+            <span className="text-[11px] text-[var(--subtle)]">Unsaved changes</span>
+          )}
+        </div>
 
         {/* Social Share / OpenGraph Meta Card Preview */}
         <div className="border-t border-[var(--line)] pt-5">
@@ -184,7 +170,7 @@ export function AdminSettingsTab({
         </div>
       </form>
 
-      {/* Right column: Categories + Local Lock */}
+      {/* Right column: Categories + Active Security Protections */}
       <div className="space-y-6 lg:col-span-5">
         <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6">
           <h2 className="font-display text-base font-semibold text-[var(--text)]">
@@ -239,44 +225,29 @@ export function AdminSettingsTab({
         </div>
 
         <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6">
-          <h2 className="font-display text-base font-semibold text-[var(--text)]">
-            Local Admin Lock
-          </h2>
-          <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
-            Optional browser-only passcode (stored as a SHA-256 hash) to guard editing in shared sessions.
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-[var(--signal)]" />
+            <h2 className="font-display text-base font-semibold text-[var(--text)]">
+              Security Controls
+            </h2>
+          </div>
+          <p className="mt-1.5 text-xs leading-relaxed text-[var(--muted)]">
+            Authentication and role-based access are enforced directly by Firebase Authentication and Cloud Firestore security rules.
           </p>
-
-          {config.adminLockEnabled ? (
-            <div className="mt-4 flex items-center justify-between gap-3">
-              <span className="text-xs font-medium text-[var(--signal)]">
-                Enabled
-              </span>
-              <button
-                type="button"
-                onClick={handleRemovePasscode}
-                className="rounded-lg border border-[var(--line-strong)] bg-[var(--surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:bg-[var(--soft)] hover:text-[var(--text)]"
-              >
-                Disable Lock
-              </button>
-            </div>
-          ) : (
-            <div className="mt-4 flex gap-2">
-              <input
-                type="password"
-                value={passcodeInput}
-                onChange={(e) => setPasscodeInput(e.target.value)}
-                placeholder="Set passcode (min 4 chars)"
-                className="min-w-0 flex-1 rounded-lg border border-[var(--line)] bg-[var(--soft)] px-3 py-1.5 text-xs text-[var(--text)] placeholder:text-[var(--subtle)] focus:border-[var(--signal)] focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={handleSetPasscode}
-                className="whitespace-nowrap rounded-lg bg-[var(--signal)] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--signal-hot)]"
-              >
-                Enable
-              </button>
-            </div>
-          )}
+          <ul className="mt-4 space-y-2 text-xs text-[var(--muted)]">
+            {[
+              'Verified Google Sign-In managed by Firebase Auth',
+              'Drafts, revisions, and audit logs restricted to admins',
+              'Admin role backed by protected /admins marker docs',
+              'Client-side trigram search avoids extra Firestore reads',
+              'Profile updates locked to each signed-in account owner',
+            ].map((item) => (
+              <li key={item} className="flex items-start gap-2">
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--signal)]" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </div>
