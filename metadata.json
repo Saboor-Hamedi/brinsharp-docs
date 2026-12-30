@@ -1,0 +1,6 @@
+{
+  "name": "Lumina Documentation",
+  "description": "Official-style documentation portal, keyboard reference, single-admin post management dashboard, and full data export suite for Saboor-Hamedi/lumina.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

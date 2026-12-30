@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lumina Documentation – Local-First Workspace Docs</title>
+    <meta
+      name="description"
+      content="Explore Lumina docs, keyboard shortcuts, and an interactive preview of the local-first Tauri 2.0 & Rust workspace with 28 languages and RTL."
+    />
+    <meta name="author" content="Saboor Hamedi" />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f7f6" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#131720" />
+
+    <!-- Icons & PWA Meta -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Lumina Docs" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+    <!-- OpenGraph Social Card -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Lumina Documentation" />
+    <meta property="og:title" content="Lumina Documentation – Local-First Workspace Docs" />
+    <meta
+      property="og:description"
+      content="Explore Lumina docs, keyboard shortcuts, and an interactive preview of the local-first Tauri 2.0 & Rust workspace with 28 languages and RTL."
+    />
+    <meta property="og:image" content="/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Lumina Documentation preview showing the crystalline app icon and Paddy Emerald workspace interface with Local Graph modal"
+    />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Lumina Documentation – Local-First Workspace Docs" />
+    <meta
+      name="twitter:description"
+      content="Explore Lumina docs, keyboard shortcuts, and an interactive preview of the local-first Tauri 2.0 & Rust workspace with 28 languages and RTL."
+    />
+    <meta name="twitter:image" content="/og-image.jpg" />
+    <meta
+      name="twitter:image:alt"
+      content="Lumina Documentation preview showing the crystalline app icon and Paddy Emerald workspace interface"
+    />
+
+    <!-- Schema.org Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Lumina",
+        "applicationCategory": "ProductivityApplication",
+        "operatingSystem": "macOS, Windows, Linux",
+        "description": "Local-first desktop workspace combining plain Markdown notes, infinite .canvas boards, a ConPTY/PTY shell, AI diff workflows, and 28 languages with RTL support.",
+        "url": "https://github.com/Saboor-Hamedi/lumina",
+        "license": "https://opensource.org/licenses/MIT",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- No-flash theme & dynamic canonical URL init -->
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('lumina-docs-theme');
+          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (stored === 'dark' || (!stored && prefersDark)) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+          var url = window.location.origin + window.location.pathname;
+          var canonical = document.createElement('link');
+          canonical.rel = 'canonical';
+          canonical.href = url;
+          document.head.appendChild(canonical);
+          var ogUrl = document.createElement('meta');
+          ogUrl.setAttribute('property', 'og:url');
+          ogUrl.content = url;
+          document.head.appendChild(ogUrl);
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[var(--page)] text-[var(--text)] antialiased selection:bg-[var(--signal)] selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
