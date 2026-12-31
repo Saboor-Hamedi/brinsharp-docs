@@ -47,7 +47,7 @@ export function createGoogleProvider(options?: {
 
 export const FIREBASE_PROJECT_ID = firebaseConfig.projectId;
 export const FIREBASE_DATABASE_ID = firebaseConfig.firestoreDatabaseId;
-export const BOOTSTRAPPED_ADMIN_EMAIL = 'janhamedi49@gmail.com';
+export const BOOTSTRAPPED_ADMIN_EMAIL = 'saboorhamedi49@gmail.com';
 
 export enum OperationType {
   CREATE = 'create',
@@ -108,6 +108,9 @@ export function formatFirebaseQuotaMessage(error: unknown): string | null {
       return `Daily free Firestore quota reached (resets midnight Pacific). Manage billing at https://console.firebase.google.com/project/${FIREBASE_PROJECT_ID}/firestore/databases/${FIREBASE_DATABASE_ID}/data?openUpgradeDialog=true`;
     }
     return 'Daily free Firestore quota reached. Quota resets at midnight Pacific.';
+  }
+  if (/rate\s+exceeded|too\s+many\s+requests|429/i.test(msg)) {
+    return 'Rate limit hit temporarily. Please wait about 60 seconds and try again.';
   }
   return null;
 }

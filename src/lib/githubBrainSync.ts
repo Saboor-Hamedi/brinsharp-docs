@@ -24,7 +24,13 @@ const GITHUB_REPO = 'lumina';
 const GITHUB_BRANCH = 'master';
 const GITHUB_TREE_URL = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/git/trees/${GITHUB_BRANCH}?recursive=1`;
 const GITHUB_RAW_BASE = `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/${GITHUB_BRANCH}/`;
-const FETCH_CONCURRENCY = 6;
+const FETCH_CONCURRENCY = 3;
+const BRAIN_CACHE_TTL_MS = 2 * 60 * 1000;
+let cachedBrainFetch: {
+  fetchedAt: number;
+  files: ParsedBrainFile[];
+  categories: DerivedCategory[];
+} | null = null;
 
 interface GitHubTreeItem {
   path: string;
@@ -324,13 +330,32 @@ function computeSortRank(repoPath: string, categoryOrder: number): number {
   return categoryOrder * 100 + 50;
 }
 
+async function fetchWithRetry(url: string, init?: RequestInit, retries = 2): Promise<Response> {
+  let attempt = 0;
+  while (true) {
+    const res = await fetch(url, init);
+    if ((res.status === 429 || res.status >= 500) && attempt < retries) {
+      attempt += 1;
+      await new Promise((resolve) => setTimeout(resolve, 600 * attempt));
+      continue;
+    }
+    return res;
+  }
+}
+
 async function fetchBrainFilesFromGitHub(
   onProgress?: (msg: string) => void
 ): Promise<{ files: ParsedBrainFile[]; categories: DerivedCategory[] }> {
+  if (cachedBrainFetch && Date.now() - cachedBrainFetch.fetchedAt < BRAIN_CACHE_TTL_MS) {
+    return { files: cachedBrainFetch.files, categories: cachedBrainFetch.categories };
+  }
   onProgress?.(`Fetching brain/ file tree from ${GITHUB_OWNER}/${GITHUB_REPO}...`);
-  const treeRes = await fetch(GITHUB_TREE_URL, {
+  const treeRes = await fetchWithRetry(GITHUB_TREE_URL, {
     headers: { Accept: 'application/vnd.github+json' },
   });
+  if (treeRes.status === 429 || (treeRes.status === 403 && treeRes.headers.get('x-ratelimit-remaining') === '0')) {
+    throw new Error('GitHub API rate limit reached temporarily. Please wait a few minutes and try again.');
+  }
   if (!treeRes.ok) {
     throw new Error(`GitHub API returned ${treeRes.status} while reading brain/.`);
   }
@@ -360,7 +385,10 @@ async function fetchBrainFilesFromGitHub(
     const chunk = metaList.slice(i, i + FETCH_CONCURRENCY);
     await Promise.all(
       chunk.map(async ({ item }) => {
-        const res = await fetch(`${GITHUB_RAW_BASE}${item.path}`);
+        const res = await fetchWithRetry(`${GITHUB_RAW_BASE}${item.path}`);
+        if (res.status === 429) {
+          throw new Error('GitHub rate limit hit while downloading guides. Please wait a minute and try again.');
+        }
         if (!res.ok) {
           throw new Error(`Failed to download ${item.path} (${res.status}).`);
         }
@@ -403,6 +431,7 @@ async function fetchBrainFilesFromGitHub(
   });
 
   const categories = Array.from(categoryMap.values()).sort((a, b) => a.order - b.order);
+  cachedBrainFetch = { fetchedAt: Date.now(), files, categories };
   return { files, categories };
 }
 

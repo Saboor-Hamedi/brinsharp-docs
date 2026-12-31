@@ -101,6 +101,7 @@ export class AuthClient {
   #listeners: Set<(user: SafeUser | null, bookmarks: string[], ready: boolean) => void> = new Set();
   #readyPromise: Promise<void>;
   #resolveReady!: () => void;
+  #syncInFlight: { uid: string | null; promise: Promise<void> } | null = null;
 
   constructor() {
     this.#readyPromise = new Promise((resolve) => {
@@ -129,7 +130,21 @@ export class AuthClient {
     }
   }
 
-  async #syncFirebaseUser(fbUser: FirebaseUser | null): Promise<void> {
+  #syncFirebaseUser(fbUser: FirebaseUser | null): Promise<void> {
+    const uid = fbUser?.uid ?? null;
+    if (this.#syncInFlight && this.#syncInFlight.uid === uid) {
+      return this.#syncInFlight.promise;
+    }
+    const promise = this.#runSyncFirebaseUser(fbUser).finally(() => {
+      if (this.#syncInFlight?.promise === promise) {
+        this.#syncInFlight = null;
+      }
+    });
+    this.#syncInFlight = { uid, promise };
+    return promise;
+  }
+
+  async #runSyncFirebaseUser(fbUser: FirebaseUser | null): Promise<void> {
     if (!fbUser || !fbUser.email) {
       this.#user = null;
       this.#bookmarks = loadGuestBookmarks();
@@ -672,15 +687,13 @@ export class AuthClient {
       const events: AuditEvent[] = snap.docs.map((d) => {
         const data = d.data();
         return {
-          id: d.id,
-          timestamp: toIso(data.timestamp),
+          id: d.id, timestamp: toIso(data.timestamp),
           category: data.category === 'auth' ? 'auth' : 'content',
           action: typeof data.action === 'string' ? data.action : 'event',
           actorId: typeof data.actorId === 'string' ? data.actorId : null,
           actorName: typeof data.actorName === 'string' ? data.actorName : 'Admin',
           target: typeof data.target === 'string' ? data.target : '',
-          summary: typeof data.summary === 'string' ? data.summary : '',
-          ip: '',
+          summary: typeof data.summary === 'string' ? data.summary : '', ip: '',
         };
       });
       return { ok: true, data: { events } };

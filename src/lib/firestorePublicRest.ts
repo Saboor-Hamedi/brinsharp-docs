@@ -115,7 +115,16 @@ export async function fetchPublicDocsForSeo(): Promise<{
           },
         }),
       }),
-      fetch(`${base}/docCategories?pageSize=50`),
+      fetch(`${base}:runQuery`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          structuredQuery: {
+            from: [{ collectionId: 'docCategories' }],
+            limit: 50,
+          },
+        }),
+      }),
       fetch(`${base}/siteConfig/main`),
     ]);
 
@@ -156,9 +165,10 @@ export async function fetchPublicDocsForSeo(): Promise<{
 
     const categories: DocCategory[] = [];
     if (catsRes.ok) {
-      const data = (await catsRes.json()) as { documents?: FirestoreDocument[] };
-      for (const d of data.documents ?? []) {
-        if (!d.fields) continue;
+      const rows = (await catsRes.json()) as Array<{ document?: FirestoreDocument }>;
+      for (const row of rows) {
+        const d = row.document;
+        if (!d?.fields) continue;
         const id = strVal(d.fields.id) || docIdFromName(d.name);
         if (!id) continue;
         categories.push({
