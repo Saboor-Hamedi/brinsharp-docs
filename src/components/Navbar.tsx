@@ -3,7 +3,7 @@ import { Menu, Moon, Search, Sun, X } from 'lucide-react';
 import luminaLogo from '../assets/images/lumina-logo.png';
 import { getInitials } from '../lib/auth';
 import { AuthMode, SafeUser, ThemeMode, ViewMode } from '../types/docs';
-import { PWAInstallButton } from './PWAControls';
+import { ProfileDropdown } from './ProfileDropdown';
 
 interface NavbarProps {
   activeView: ViewMode;
@@ -14,6 +14,7 @@ interface NavbarProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
   onNewPost: () => void;
+  onLogout: () => void;
 }
 
 const PUBLIC_NAV_ITEMS: { id: ViewMode; label: string }[] = [
@@ -31,6 +32,7 @@ export const Navbar = memo(function Navbar({
   theme,
   onToggleTheme,
   onNewPost,
+  onLogout,
 }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
@@ -78,8 +80,6 @@ export const Navbar = memo(function Navbar({
     onNavigate(view);
     setMobileOpen(false);
   };
-
-  const showNewPost = isAdmin && (activeView === 'admin' || activeView === 'dashboard');
 
   return (
     <header
@@ -135,7 +135,7 @@ export const Navbar = memo(function Navbar({
           })}
         </nav>
 
-        {/* Zone 3: Search, PWA, Theme, Account & Admin Action */}
+        {/* Zone 3: Search, Theme & Account */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <button
             type="button"
@@ -151,8 +151,6 @@ export const Navbar = memo(function Navbar({
             </kbd>
           </button>
 
-          <PWAInstallButton />
-
           <button
             type="button"
             onClick={onToggleTheme}
@@ -166,21 +164,19 @@ export const Navbar = memo(function Navbar({
           </button>
 
           {user ? (
-            <button
-              type="button"
-              onClick={() => handleNav('dashboard')}
-              title={`${user.name} — Open Dashboard`}
-              aria-label="Open account dashboard"
-              className="lumina-focus-ring hidden h-9 shrink-0 items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] pl-1.5 pr-3 text-[13px] font-medium text-[var(--text)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--soft)] sm:inline-flex"
-            >
-              <span
-                className="grid h-6 w-6 shrink-0 place-items-center rounded-full font-mono text-[10px] font-bold text-[#10141c]"
-                style={{ backgroundColor: user.accentColor }}
-              >
-                {getInitials(user.name)}
-              </span>
-              <span className="max-w-[88px] truncate">{user.name.split(' ')[0]}</span>
-            </button>
+            <ProfileDropdown
+              user={user}
+              activeView={activeView}
+              onNavigate={handleNav}
+              onNewPost={() => {
+                setMobileOpen(false);
+                onNewPost();
+              }}
+              onLogout={() => {
+                setMobileOpen(false);
+                onLogout();
+              }}
+            />
           ) : (
             <button
               type="button"
@@ -191,16 +187,6 @@ export const Navbar = memo(function Navbar({
               className="lumina-focus-ring hidden h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 text-[13px] font-medium text-[var(--text)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--soft)] sm:inline-flex"
             >
               Sign in
-            </button>
-          )}
-
-          {showNewPost && (
-            <button
-              type="button"
-              onClick={onNewPost}
-              className="lumina-focus-ring hidden h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-[var(--signal)] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[var(--signal-hot)] sm:inline-flex"
-            >
-              New Post
             </button>
           )}
 
@@ -265,18 +251,6 @@ export const Navbar = memo(function Navbar({
                 className="flex min-h-[44px] items-center rounded-xl px-3.5 text-left text-sm font-medium text-[var(--signal)] hover:bg-[var(--soft)]/70"
               >
                 Sign in
-              </button>
-            )}
-            {showNewPost && (
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileOpen(false);
-                  onNewPost();
-                }}
-                className="mt-2 flex min-h-[44px] items-center justify-center rounded-full bg-[var(--signal)] px-5 text-sm font-semibold text-white transition-colors hover:bg-[var(--signal-hot)]"
-              >
-                New Post
               </button>
             )}
           </nav>

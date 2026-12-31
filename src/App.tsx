@@ -518,6 +518,7 @@ export default function App() {
         theme={theme}
         onToggleTheme={handleToggleTheme}
         onNewPost={handleNewPost}
+        onLogout={handleLogout}
       />
 
       {loadError && (
