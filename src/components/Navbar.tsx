@@ -215,9 +215,9 @@ export const Navbar = memo(function Navbar({
         </div>
       </div>
 
-      {/* Responsive Mobile Navigation Drawer */}
+      {/* Floating Mobile Navigation Drawer (overlays content, never pushes hero) */}
       {mobileOpen && (
-        <div className="lumina-popover-enter border-t border-[var(--line)] bg-[var(--page)]/96 px-4 py-3 backdrop-blur-xl sm:px-6 md:hidden">
+        <div className="lumina-popover-enter absolute inset-x-0 top-full z-40 border-b border-[var(--line)] bg-[var(--page)]/98 px-4 py-3 shadow-xl backdrop-blur-xl sm:px-6 md:hidden">
           <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
             {PUBLIC_NAV_ITEMS.map((item) => {
               const isActive = activeView === item.id;

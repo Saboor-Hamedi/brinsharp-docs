@@ -1,8 +1,10 @@
 import {
+  GoogleAuthProvider,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   sendEmailVerification,
   sendPasswordResetEmail,
+  signInWithCredential,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -308,6 +310,35 @@ export class AuthClient {
       hasAdmin: true,
       requiresSetupCode: false,
     };
+  }
+
+  public async loginWithGoogleIdToken(idToken: string): Promise<AuthApiResult<SessionPayload>> {
+    if (!idToken || typeof idToken !== 'string') {
+      return { ok: false, error: 'Invalid Google credential.' };
+    }
+    try {
+      const credential = GoogleAuthProvider.credential(idToken);
+      const cred = await signInWithCredential(auth, credential);
+      if (cred.user.email) {
+        saveLastGoogleHint(cred.user.email, cred.user.displayName ?? '');
+      }
+      await this.#syncFirebaseUser(cred.user);
+      if (!this.#user) {
+        return { ok: false, error: 'Unable to initialize your account profile.' };
+      }
+      if (this.#user.accessRole === 'admin') {
+        void this.recordAuditEvent({
+          category: 'auth',
+          action: 'login_success',
+          target: this.#user.email,
+          summary: 'Signed in via Google One Tap (in-page)',
+        });
+      }
+      return { ok: true, data: { user: this.#user, bookmarks: [...this.#bookmarks] } };
+    } catch (error) {
+      logClientError('auth.googleOneTap', error);
+      return { ok: false, error: mapFirebaseAuthError(error, 'Unable to sign in with Google.') };
+    }
   }
 
   public async loginWithGoogle(options?: {

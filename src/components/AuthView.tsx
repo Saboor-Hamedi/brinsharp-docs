@@ -1,12 +1,39 @@
-import { memo, useState } from 'react';
-import { authClient } from '../lib/auth';
+import { memo, useEffect, useState } from 'react';
+import { ArrowLeft, LayoutDashboard, LogOut, ShieldCheck } from 'lucide-react';
+import luminaLogo from '../assets/images/lumina-logo.png';
+import { authClient, getInitials } from '../lib/auth';
+import { GOOGLE_OAUTH_CLIENT_ID } from '../lib/firebase';
 import { AuthMode, SafeUser } from '../types/docs';
 
 interface AuthViewProps {
   initialMode: AuthMode;
+  user?: SafeUser | null;
   onModeChange: (mode: AuthMode) => void;
   onAuthenticated: (user: SafeUser, bookmarks: string[], mode: AuthMode) => void;
+  onLogout?: () => void;
+  onGoHome?: () => void;
+  onGoDashboard?: () => void;
   onBrowseDocs: () => void;
+}
+
+declare global {
+  interface Window {
+    google?: {
+      accounts?: {
+        id?: {
+          initialize: (config: {
+            client_id: string;
+            callback: (response: { credential?: string }) => void;
+            auto_select?: boolean;
+            cancel_on_tap_outside?: boolean;
+            context?: 'signin' | 'signup' | 'use';
+          }) => void;
+          prompt: () => void;
+          cancel: () => void;
+        };
+      };
+    };
+  }
 }
 
 function GoogleMark() {
@@ -32,9 +59,39 @@ function GoogleMark() {
   );
 }
 
+let gisLoadPromise: Promise<void> | null = null;
+
+function loadGoogleIdentityScript(): Promise<void> {
+  if (window.google?.accounts?.id) return Promise.resolve();
+  if (gisLoadPromise) return gisLoadPromise;
+  gisLoadPromise = new Promise((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://accounts.google.com/gsi/client"]'
+    );
+    if (existing) {
+      existing.addEventListener('load', () => resolve(), { once: true });
+      existing.addEventListener('error', () => reject(new Error('GIS failed')), { once: true });
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error('GIS failed'));
+    document.head.appendChild(script);
+  });
+  return gisLoadPromise;
+}
+
 export const AuthView = memo(function AuthView({
   initialMode,
+  user = null,
   onAuthenticated,
+  onLogout,
+  onGoHome,
+  onGoDashboard,
+  onBrowseDocs,
 }: AuthViewProps) {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -44,6 +101,59 @@ export const AuthView = memo(function AuthView({
   );
 
   const rememberedFirstName = rememberedGoogle?.name?.trim().split(/\s+/)[0] || '';
+
+  // Try in-page Google One Tap prompt so users can sign in right on the same page
+  useEffect(() => {
+    if (user || !GOOGLE_OAUTH_CLIENT_ID) return;
+    let cancelled = false;
+
+    void loadGoogleIdentityScript()
+      .then(() => {
+        if (cancelled || !window.google?.accounts?.id) return;
+        window.google.accounts.id.initialize({
+          client_id: GOOGLE_OAUTH_CLIENT_ID,
+          auto_select: false,
+          cancel_on_tap_outside: true,
+          context: 'signin',
+          callback: (response) => {
+            if (cancelled || !response.credential) return;
+            setError('');
+            setSubmitting(true);
+            setSubmittingAction('google');
+            void authClient
+              .loginWithGoogleIdToken(response.credential)
+              .then((res) => {
+                if (cancelled) return;
+                if (!res.ok || !res.data) {
+                  setError(res.error ?? 'Unable to sign in with Google.');
+                  return;
+                }
+                setRememberedGoogle(authClient.getRememberedGoogleAccount());
+                onAuthenticated(res.data.user, res.data.bookmarks, initialMode);
+              })
+              .finally(() => {
+                if (!cancelled) {
+                  setSubmitting(false);
+                  setSubmittingAction(null);
+                }
+              });
+          },
+        });
+        window.google.accounts.id.prompt();
+      })
+      .catch(() => {
+        // Silent fallback: the primary Google button always works via popup.
+      });
+
+    return () => {
+      cancelled = true;
+      try {
+        window.google?.accounts?.id?.cancel();
+      } catch {
+        // ignore
+      }
+    };
+  }, [user, initialMode, onAuthenticated]);
 
   const handleGoogleSignIn = async (forceAccountPicker = false) => {
     setError('');
@@ -64,43 +174,140 @@ export const AuthView = memo(function AuthView({
   };
 
   return (
-    <section className="auth-ambient lumina-view-enter relative flex min-h-[calc(100svh-60px)] items-center justify-center px-4 py-10 sm:min-h-[calc(100svh-64px)]">
-      <div className="flex w-full max-w-[280px] flex-col items-center gap-3">
-        {error && (
-          <p
-            role="alert"
-            className="w-full rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-center text-xs leading-snug font-medium text-rose-600 dark:text-rose-300"
-          >
-            {error}
-          </p>
-        )}
-
+    <section
+      aria-label="Account sign in"
+      className="auth-ambient lumina-view-enter fixed inset-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden bg-[var(--page)]"
+    >
+      {/* Minimal Top Bar */}
+      <div className="flex h-16 shrink-0 items-center justify-between px-4 sm:px-8">
         <button
           type="button"
-          disabled={submitting}
-          onClick={() => void handleGoogleSignIn(false)}
-          className="lumina-focus-ring inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-[var(--line-strong)] bg-[var(--surface-elevated)] px-4 py-2.5 text-[13.5px] font-semibold text-[var(--text)] shadow-sm transition-all duration-150 hover:border-[var(--signal)]/60 hover:bg-[var(--soft)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+          onClick={onGoHome ?? onBrowseDocs}
+          className="lumina-focus-ring inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg px-2 text-sm font-medium text-[var(--muted)] transition-colors hover:bg-[var(--soft)] hover:text-[var(--text)]"
         >
-          <GoogleMark />
-          <span className="truncate">
-            {submittingAction === 'google'
-              ? 'Signing in…'
-              : rememberedFirstName
-              ? `Continue as ${rememberedFirstName}`
-              : 'Continue with Google'}
-          </span>
+          <ArrowLeft className="h-4 w-4" />
+          <span>Back</span>
         </button>
 
-        {rememberedGoogle && (
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => void handleGoogleSignIn(true)}
-            className="cursor-pointer py-1 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--text)] disabled:opacity-50"
-          >
-            {submittingAction === 'switch' ? 'Opening…' : 'Use a different account'}
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          <img
+            src={luminaLogo}
+            alt="Brinsharp"
+            width={22}
+            height={22}
+            draggable={false}
+            className="h-[22px] w-[22px] object-contain"
+          />
+          <span className="font-display text-sm font-semibold text-[var(--text)]">
+            Brinsharp
+          </span>
+        </div>
+      </div>
+
+      {/* Centered Single-Screen Card (zero scroll, zero footer) */}
+      <div className="flex flex-1 items-center justify-center px-5 pb-10">
+        <div className="w-full max-w-[360px] rounded-2xl border border-[var(--line-strong)] bg-[var(--surface-elevated)]/95 p-7 shadow-2xl backdrop-blur-xl sm:p-8">
+          <div className="flex flex-col items-center text-center">
+            <div className="grid h-12 w-12 place-items-center rounded-2xl border border-[var(--line)] bg-[var(--page)] shadow-sm">
+              <img
+                src={luminaLogo}
+                alt=""
+                width={28}
+                height={28}
+                draggable={false}
+                className="h-7 w-7 object-contain"
+              />
+            </div>
+
+            {user ? (
+              <>
+                <div
+                  className="mt-5 grid h-11 w-11 place-items-center rounded-full font-display text-sm font-bold text-[#10141c]"
+                  style={{ backgroundColor: user.accentColor }}
+                >
+                  {getInitials(user.name)}
+                </div>
+                <h1 className="mt-3 font-display text-lg font-semibold text-[var(--text)]">
+                  {user.name}
+                </h1>
+                <p className="mt-0.5 text-xs text-[var(--subtle)]">{user.email}</p>
+
+                <div className="mt-6 flex w-full flex-col gap-2.5">
+                  <button
+                    type="button"
+                    onClick={onGoDashboard ?? onBrowseDocs}
+                    className="lumina-focus-ring inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--signal)] px-4 text-sm font-semibold text-white transition-colors hover:bg-[var(--signal-hot)]"
+                  >
+                    <LayoutDashboard className="h-4 w-4" />
+                    <span>Open Dashboard</span>
+                  </button>
+                  {onLogout && (
+                    <button
+                      type="button"
+                      onClick={onLogout}
+                      className="lumina-focus-ring inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--muted)] transition-colors hover:border-rose-400/50 hover:text-rose-500"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      <span>Sign out</span>
+                    </button>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <h1 className="mt-5 font-display text-xl font-bold tracking-tight text-[var(--text)]">
+                  Sign in to Brinsharp
+                </h1>
+                <p className="mt-1.5 text-xs leading-relaxed text-[var(--muted)]">
+                  Save bookmarks and manage your workspace with one click.
+                </p>
+
+                {error && (
+                  <p
+                    role="alert"
+                    className="mt-4 w-full rounded-xl border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-center text-xs font-medium leading-snug text-rose-600 dark:text-rose-300"
+                  >
+                    {error}
+                  </p>
+                )}
+
+                <div className="mt-6 flex w-full flex-col gap-2.5">
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => void handleGoogleSignIn(false)}
+                    className="lumina-focus-ring inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-[var(--line-strong)] bg-[var(--page)] px-4 text-[13.5px] font-semibold text-[var(--text)] shadow-sm transition-all duration-150 hover:border-[var(--signal)]/60 hover:bg-[var(--soft)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <GoogleMark />
+                    <span className="truncate">
+                      {submittingAction === 'google'
+                        ? 'Signing in…'
+                        : rememberedFirstName
+                        ? `Continue as ${rememberedFirstName}`
+                        : 'Continue with Google'}
+                    </span>
+                  </button>
+
+                  {rememberedGoogle && (
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => void handleGoogleSignIn(true)}
+                      className="h-9 w-full cursor-pointer rounded-xl text-xs font-medium text-[var(--muted)] transition-colors hover:bg-[var(--soft)] hover:text-[var(--text)] disabled:opacity-50"
+                    >
+                      {submittingAction === 'switch' ? 'Opening…' : 'Use a different account'}
+                    </button>
+                  )}
+                </div>
+
+                <div className="mt-6 flex items-center justify-center gap-1.5 border-t border-[var(--line)] pt-4 text-[11px] text-[var(--subtle)] w-full">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--signal)]" />
+                  <span>Verified by Google · No password stored</span>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
       </div>
     </section>
   );

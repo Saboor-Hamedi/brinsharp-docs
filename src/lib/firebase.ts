@@ -47,6 +47,7 @@ export function createGoogleProvider(options?: {
 
 export const FIREBASE_PROJECT_ID = firebaseConfig.projectId;
 export const FIREBASE_DATABASE_ID = firebaseConfig.firestoreDatabaseId;
+export const GOOGLE_OAUTH_CLIENT_ID = firebaseConfig.oAuthClientId || '';
 export const BOOTSTRAPPED_ADMIN_EMAIL = 'saboorhamedi49@gmail.com';
 
 export enum OperationType {

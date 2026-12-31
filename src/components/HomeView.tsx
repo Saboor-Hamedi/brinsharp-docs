@@ -195,30 +195,16 @@ export const HomeView = memo(function HomeView({
                 </div>
               </div>
 
-              <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[12px] text-[var(--subtle)] sm:mt-6 sm:text-[12.5px]">
+              <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-[var(--subtle)] sm:mt-5">
                 <span>
-                  Direct {release.tagName} installer ·{' '}
+                  Free for macOS, Windows &amp; Linux ·{' '}
                   <a
                     href="#download"
                     className="underline decoration-[var(--line-strong)] underline-offset-4 hover:text-[var(--text)]"
                   >
-                    All platforms
+                    See all downloads
                   </a>
                 </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleCopy('clone', 'git clone https://github.com/Saboor-Hamedi/lumina.git')
-                  }
-                  className="hidden items-center gap-2 rounded-md border border-[var(--line)] bg-[var(--soft)] px-2.5 py-1 text-[var(--muted)] transition-colors hover:border-[var(--signal)] hover:text-[var(--signal-hot)] sm:inline-flex"
-                >
-                  <span>$ git clone Saboor-Hamedi/lumina</span>
-                  {copiedKey === 'clone' ? (
-                    <Check className="h-3.5 w-3.5 text-[var(--jade)]" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
-                </button>
               </div>
             </div>
           </div>

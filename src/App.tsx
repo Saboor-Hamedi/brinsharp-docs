@@ -575,8 +575,12 @@ export default function App() {
                 ) : (
                   <AuthView
                     initialMode={authMode}
+                    user={user}
                     onModeChange={setAuthMode}
                     onAuthenticated={handleAuthenticated}
+                    onLogout={() => void handleLogout()}
+                    onGoHome={handleBackHome}
+                    onGoDashboard={() => handleNavigate('dashboard')}
                     onBrowseDocs={handleBrowseDocs}
                   />
                 ))}
@@ -604,8 +608,12 @@ export default function App() {
                 ) : (
                   <AuthView
                     initialMode="login"
+                    user={user}
                     onModeChange={setAuthMode}
                     onAuthenticated={handleAuthenticated}
+                    onLogout={() => void handleLogout()}
+                    onGoHome={handleBackHome}
+                    onGoDashboard={() => handleNavigate('dashboard')}
                     onBrowseDocs={handleBrowseDocs}
                   />
                 ))}
@@ -646,14 +654,16 @@ export default function App() {
         </div>
       </main>
 
-      <Footer
-        config={config}
-        isAuthenticated={isAuthenticated}
-        isAdmin={isAdmin}
-        onNavigate={handleNavigate}
-        onOpenAuth={handleOpenLogin}
-        onOpenExport={handleOpenExport}
-      />
+      {view !== 'auth' && (
+        <Footer
+          config={config}
+          isAuthenticated={isAuthenticated}
+          isAdmin={isAdmin}
+          onNavigate={handleNavigate}
+          onOpenAuth={handleOpenLogin}
+          onOpenExport={handleOpenExport}
+        />
+      )}
 
       {searchOpen && (
         <Suspense fallback={null}>

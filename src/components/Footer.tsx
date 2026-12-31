@@ -38,6 +38,20 @@ export const Footer = memo(function Footer({
         </div>
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-medium text-[var(--muted)] sm:gap-x-6">
+          <button
+            type="button"
+            onClick={() => onNavigate('docs')}
+            className="lumina-focus-ring cursor-pointer whitespace-nowrap rounded transition-colors hover:text-[var(--signal)]"
+          >
+            Docs
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('shortcuts')}
+            className="lumina-focus-ring cursor-pointer whitespace-nowrap rounded transition-colors hover:text-[var(--signal)]"
+          >
+            Shortcuts
+          </button>
           <a
             href={config.repoUrl}
             target="_blank"
@@ -47,33 +61,11 @@ export const Footer = memo(function Footer({
             <span>GitHub</span>
             <ArrowUpRight className="h-3.5 w-3.5" />
           </a>
-          <a
-            href={`${config.repoUrl}/releases`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="lumina-focus-ring whitespace-nowrap rounded transition-colors hover:text-[var(--signal)]"
-          >
-            Releases
-          </a>
-          <button
-            type="button"
-            onClick={() => onNavigate('docs')}
-            className="lumina-focus-ring whitespace-nowrap rounded transition-colors hover:text-[var(--signal)]"
-          >
-            Docs
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('shortcuts')}
-            className="lumina-focus-ring whitespace-nowrap rounded transition-colors hover:text-[var(--signal)]"
-          >
-            Shortcuts
-          </button>
           {isAuthenticated ? (
             <button
               type="button"
               onClick={() => onNavigate('dashboard')}
-              className="lumina-focus-ring whitespace-nowrap rounded transition-colors hover:text-[var(--signal)]"
+              className="lumina-focus-ring cursor-pointer whitespace-nowrap rounded transition-colors hover:text-[var(--signal)]"
             >
               Dashboard
             </button>
@@ -81,28 +73,10 @@ export const Footer = memo(function Footer({
             <button
               type="button"
               onClick={onOpenAuth}
-              className="lumina-focus-ring whitespace-nowrap rounded transition-colors hover:text-[var(--signal)]"
+              className="lumina-focus-ring cursor-pointer whitespace-nowrap rounded transition-colors hover:text-[var(--signal)]"
             >
               Sign in
             </button>
-          )}
-          {isAdmin && (
-            <>
-              <button
-                type="button"
-                onClick={() => onNavigate('admin')}
-                className="lumina-focus-ring whitespace-nowrap rounded transition-colors hover:text-[var(--signal)]"
-              >
-                Admin
-              </button>
-              <button
-                type="button"
-                onClick={onOpenExport}
-                className="lumina-focus-ring whitespace-nowrap rounded transition-colors hover:text-[var(--signal)]"
-              >
-                Export Data
-              </button>
-            </>
           )}
         </div>
       </div>

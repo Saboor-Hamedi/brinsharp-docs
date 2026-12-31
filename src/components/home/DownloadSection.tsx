@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ArrowUpRight, Check, Copy, Download } from 'lucide-react';
+import { Download } from 'lucide-react';
 import {
   DetectedOs,
   LatestReleaseInfo,
@@ -135,7 +135,7 @@ export function DownloadSection({
             Free installers for macOS, Windows, and Linux. Always the latest version.
           </p>
 
-          <div className="mt-8 flex flex-col items-stretch justify-center gap-2.5 sm:mt-10 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5">
+          <div className="mt-8 flex flex-col items-stretch justify-center gap-2.5 sm:mt-9 sm:flex-row sm:items-center sm:gap-3">
             <a
               href={heroDownloadUrl}
               target="_blank"
@@ -147,30 +147,21 @@ export function DownloadSection({
                   source: 'section_primary',
                 })
               }
-              className="inline-flex h-12 items-center justify-center gap-2.5 whitespace-nowrap rounded-xl bg-[var(--signal)] px-7 text-[14px] font-semibold text-white shadow-sm transition-colors hover:bg-[var(--signal-hot)] sm:h-auto sm:rounded-full sm:py-3.5"
+              className="inline-flex h-12 items-center justify-center gap-2.5 whitespace-nowrap rounded-xl bg-[var(--signal)] px-7 text-[14px] font-semibold text-white shadow-sm transition-colors hover:bg-[var(--signal-hot)] sm:h-11 sm:rounded-full"
             >
               <OsIcon os={detectedOs} className="h-4 w-4 shrink-0" />
               <span>{primaryDownloadText}</span>
             </a>
-            <a
-              href={release.assets.checksums}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-6 text-[13.5px] font-medium text-[var(--text)] transition-colors hover:border-[var(--signal)] hover:text-[var(--signal)] sm:h-auto sm:rounded-full sm:py-3.5 sm:text-[14px]"
-            >
-              <span>SHA256SUMS.txt</span>
-              <ArrowUpRight className="h-4 w-4 shrink-0" />
-            </a>
           </div>
         </div>
 
-        <div className="mt-14 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {downloadPackages.map((pkg) => {
             const isDetected = pkg.os === detectedOs && pkg.platform !== 'Debian / Ubuntu';
             return (
               <div
                 key={pkg.file}
-                className={`flex flex-col justify-between rounded-2xl border p-6 transition-colors ${
+                className={`flex flex-col justify-between rounded-2xl border p-5 transition-colors ${
                   isDetected
                     ? 'border-[var(--signal)]/55 bg-[var(--surface)]'
                     : 'border-[var(--line)] bg-[var(--surface)]/85 hover:border-[var(--line-strong)]'
@@ -180,99 +171,71 @@ export function DownloadSection({
                   <div className="flex items-center justify-between gap-2">
                     <OsIcon os={pkg.os} className="h-5 w-5 text-[var(--text)]" />
                     <span className="font-mono text-[10.5px] font-semibold text-[var(--signal)]">
-                      {isDetected ? `Detected · ${release.tagName}` : pkg.size ?? release.tagName}
+                      {isDetected ? 'Recommended' : pkg.size ?? release.tagName}
                     </span>
                   </div>
                   <h3 className="mt-4 font-display text-[17px] font-semibold text-[var(--text)]">
                     {pkg.platform}
                   </h3>
                   <p className="mt-1 text-xs text-[var(--muted)]">{pkg.subtitle}</p>
-                  <p className="mt-3 truncate font-mono text-[11px] text-[var(--subtle)]">
-                    {pkg.file}
-                  </p>
                 </div>
 
-                <div className="mt-5 space-y-3 border-t border-[var(--line)] pt-4">
-                  <div>
-                    <p className="text-[11px] text-[var(--subtle)]">{pkg.helperLabel}</p>
-                    <button
-                      type="button"
-                      onClick={() => onCopy(pkg.file, pkg.helperCmd)}
-                      className="mt-1 flex w-full items-center justify-between gap-2 rounded-md border border-[var(--line)] bg-[var(--soft)] px-2.5 py-1.5 text-left font-mono text-[10.5px] text-[var(--muted)] transition-colors hover:border-[var(--signal)] hover:text-[var(--text)]"
-                    >
-                      <span className="truncate">{pkg.helperCmd}</span>
-                      {copiedKey === pkg.file ? (
-                        <Check className="h-3 w-3 shrink-0 text-[var(--jade)]" />
-                      ) : (
-                        <Copy className="h-3 w-3 shrink-0" />
-                      )}
-                    </button>
-                  </div>
-
-                  <div className="flex flex-col gap-2">
+                <div className="mt-5 flex flex-col gap-2">
+                  <a
+                    href={pkg.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() =>
+                      trackAppDownload({
+                        platform: pkg.platformId,
+                        fileName: pkg.file,
+                        version: release.tagName,
+                        source: 'card',
+                      })
+                    }
+                    className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--text)] px-4 text-xs font-semibold text-[var(--page)] transition-colors hover:bg-[var(--signal)] hover:text-white"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Download</span>
+                  </a>
+                  {pkg.secondaryUrl && (
                     <a
-                      href={pkg.url}
+                      href={pkg.secondaryUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() =>
                         trackAppDownload({
-                          platform: pkg.platformId,
-                          fileName: pkg.file,
+                          platform: pkg.secondaryPlatformId ?? 'windows_msi',
                           version: release.tagName,
-                          source: 'card',
+                          source: 'card_secondary',
                         })
                       }
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[var(--text)] px-4 py-2 text-xs font-semibold text-[var(--page)] transition-colors hover:bg-[var(--signal)] hover:text-white"
+                      className="text-center text-[11px] text-[var(--muted)] underline decoration-[var(--line-strong)] underline-offset-4 hover:text-[var(--signal)]"
                     >
-                      <Download className="h-3.5 w-3.5" />
-                      <span>Download {release.tagName}</span>
+                      {pkg.secondaryLabel}
                     </a>
-                    {pkg.secondaryUrl && (
-                      <a
-                        href={pkg.secondaryUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() =>
-                          trackAppDownload({
-                            platform: pkg.secondaryPlatformId ?? 'windows_msi',
-                            version: release.tagName,
-                            source: 'card_secondary',
-                          })
-                        }
-                        className="text-center font-mono text-[11px] text-[var(--muted)] underline decoration-[var(--line-strong)] underline-offset-4 hover:text-[var(--signal)]"
-                      >
-                        {pkg.secondaryLabel}
-                      </a>
-                    )}
-                  </div>
+                  )}
                 </div>
               </div>
             );
           })}
         </div>
 
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 font-mono text-[12.5px] text-[var(--subtle)]">
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[13px] text-[var(--subtle)]">
           <a
             href={release.releaseUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="underline decoration-[var(--line-strong)] underline-offset-4 transition-colors hover:text-[var(--text)] hover:decoration-[var(--signal)]"
           >
-            Release notes for {release.tagName} ↗
+            What&apos;s new in {release.tagName} ↗
           </a>
           <button
             type="button"
             onClick={() => onReadDocs('post-installation')}
-            className="underline decoration-[var(--line-strong)] underline-offset-4 transition-colors hover:text-[var(--text)] hover:decoration-[var(--signal)]"
+            className="cursor-pointer underline decoration-[var(--line-strong)] underline-offset-4 transition-colors hover:text-[var(--text)] hover:decoration-[var(--signal)]"
           >
-            Build from source guide &rarr;
-          </button>
-          <button
-            type="button"
-            onClick={() => onReadDocs('post-release-draft')}
-            className="underline decoration-[var(--line-strong)] underline-offset-4 transition-colors hover:text-[var(--text)] hover:decoration-[var(--signal)]"
-          >
-            Checksum verification &rarr;
+            Install guide &rarr;
           </button>
         </div>
       </div>
