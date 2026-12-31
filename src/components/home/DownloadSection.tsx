@@ -120,7 +120,7 @@ export function DownloadSection({
   return (
     <section
       id="download"
-      className="closing-glow border-t border-[var(--line)] py-24 lg:py-32"
+      className="closing-glow border-t border-[var(--line)] py-16 sm:py-24 lg:py-32"
     >
       <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12">
         <div className="mx-auto max-w-[780px] text-center">
@@ -135,7 +135,7 @@ export function DownloadSection({
             Every button below links directly to the latest published installer on GitHub Releases and automatically follows new tags.
           </p>
 
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-3.5">
+          <div className="mt-8 flex flex-col items-stretch justify-center gap-2.5 sm:mt-10 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5">
             <a
               href={heroDownloadUrl}
               target="_blank"
@@ -147,19 +147,19 @@ export function DownloadSection({
                   source: 'section_primary',
                 })
               }
-              className="inline-flex items-center gap-2.5 whitespace-nowrap rounded-full bg-[var(--signal)] px-7 py-3.5 text-[14px] font-semibold text-white transition-colors hover:bg-[var(--signal-hot)]"
+              className="inline-flex h-12 items-center justify-center gap-2.5 whitespace-nowrap rounded-xl bg-[var(--signal)] px-7 text-[14px] font-semibold text-white shadow-sm transition-colors hover:bg-[var(--signal-hot)] sm:h-auto sm:rounded-full sm:py-3.5"
             >
-              <OsIcon os={detectedOs} className="h-4 w-4" />
+              <OsIcon os={detectedOs} className="h-4 w-4 shrink-0" />
               <span>{primaryDownloadText}</span>
             </a>
             <a
               href={release.assets.checksums}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--line-strong)] bg-[var(--surface)] px-6 py-3.5 text-[14px] font-medium text-[var(--text)] transition-colors hover:border-[var(--signal)] hover:text-[var(--signal)]"
+              className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] px-6 text-[13.5px] font-medium text-[var(--text)] transition-colors hover:border-[var(--signal)] hover:text-[var(--signal)] sm:h-auto sm:rounded-full sm:py-3.5 sm:text-[14px]"
             >
               <span>SHA256SUMS.txt</span>
-              <ArrowUpRight className="h-4 w-4" />
+              <ArrowUpRight className="h-4 w-4 shrink-0" />
             </a>
           </div>
         </div>

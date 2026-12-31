@@ -1,4 +1,3 @@
-import JSZip from 'jszip';
 import {
   DocCategory,
   DocPost,
@@ -497,6 +496,7 @@ export async function exportAllAsZip(
   categories: DocCategory[],
   siteConfig: SiteConfig
 ): Promise<void> {
+  const { default: JSZip } = await import('jszip');
   const zip = new JSZip();
   const catMap = new Map(categories.map((c) => [c.id, c.name]));
   const sorted = [...posts].sort((a, b) => a.order - b.order);

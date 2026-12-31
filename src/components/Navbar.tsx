@@ -1,7 +1,6 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Menu, Moon, Search, Sun, X } from 'lucide-react';
 import luminaLogo from '../assets/images/lumina-logo.png';
-import { getInitials } from '../lib/auth';
 import { AuthMode, SafeUser, ThemeMode, ViewMode } from '../types/docs';
 import { ProfileDropdown } from './ProfileDropdown';
 
@@ -36,16 +35,6 @@ export const Navbar = memo(function Navbar({
 }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
-  const isAdmin = user?.accessRole === 'admin';
-
-  const navItems = useMemo<{ id: ViewMode; label: string }[]>(
-    () => [
-      ...PUBLIC_NAV_ITEMS,
-      ...(user ? [{ id: 'dashboard' as ViewMode, label: 'Dashboard' }] : []),
-      ...(isAdmin ? [{ id: 'admin' as ViewMode, label: 'Admin' }] : []),
-    ],
-    [user, isAdmin]
-  );
 
   // Toggle frosted elevation directly on the DOM node (zero re-renders on scroll)
   useEffect(() => {
@@ -107,7 +96,7 @@ export const Navbar = memo(function Navbar({
 
         {/* Zone 2: Clean single-line navigation links */}
         <nav aria-label="Primary navigation" className="hidden items-center gap-6 md:flex lg:gap-8">
-          {navItems.map((item) => {
+          {PUBLIC_NAV_ITEMS.map((item) => {
             const isActive = activeView === item.id;
             return (
               <button
@@ -204,24 +193,9 @@ export const Navbar = memo(function Navbar({
 
       {/* Responsive Mobile Navigation Drawer */}
       {mobileOpen && (
-        <div className="lumina-popover-enter border-t border-[var(--line)] bg-[var(--page)]/96 px-4 py-4 backdrop-blur-xl sm:px-6 md:hidden">
-          {user && (
-            <div className="mb-3 flex items-center gap-3 border-b border-[var(--line)] pb-3">
-              <span
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl font-mono text-xs font-bold text-[#10141c]"
-                style={{ backgroundColor: user.accentColor }}
-              >
-                {getInitials(user.name)}
-              </span>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-[var(--text)]">{user.name}</p>
-                <p className="truncate text-xs text-[var(--subtle)]">{user.email}</p>
-              </div>
-            </div>
-          )}
-
+        <div className="lumina-popover-enter border-t border-[var(--line)] bg-[var(--page)]/96 px-4 py-3 backdrop-blur-xl sm:px-6 md:hidden">
           <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
-            {navItems.map((item) => {
+            {PUBLIC_NAV_ITEMS.map((item) => {
               const isActive = activeView === item.id;
               return (
                 <button

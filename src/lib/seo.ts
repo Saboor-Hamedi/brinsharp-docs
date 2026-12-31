@@ -357,7 +357,7 @@ export function injectHtmlSeo(
   if (routeJsonLd) {
     const safeJson = JSON.stringify(routeJsonLd).replace(/</g, '\\u003c');
     serverHeadTags.push(
-      `    <script id="lumina-route-jsonld" type="application/ld+json">${safeJson}</script>`
+      `    <script id="brinsharp-route-jsonld" type="application/ld+json">${safeJson}</script>`
     );
   }
 

@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, memo, useEffect, useMemo, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Check, Copy } from 'lucide-react';
 import { computeReadTime } from '../lib/exporters';
 import {
@@ -13,9 +13,12 @@ import { useCopyFeedback } from '../hooks/useCopyFeedback';
 import { COVER_WALLPAPERS, DEFAULT_APP_BACKDROP } from '../data/luminaWallpapers';
 import { DocCategory, DocPost, SiteConfig, ThemeMode } from '../types/docs';
 import { KineticHeroCanvas } from './KineticHeroCanvas';
-import { LuminaWorkspacePreview } from './LuminaWorkspacePreview';
 import { ArchitectureStage } from './home/ArchitectureStage';
 import { DownloadSection, OsIcon } from './home/DownloadSection';
+
+const LuminaWorkspacePreview = lazy(() =>
+  import('./LuminaWorkspacePreview').then((m) => ({ default: m.LuminaWorkspacePreview }))
+);
 
 interface HomeViewProps {
   posts: DocPost[];
@@ -153,7 +156,7 @@ export const HomeView = memo(function HomeView({
                 Brinsharp brings CodeMirror 6 notes, infinite .canvas whiteboards, a real ConPTY/PTY terminal, and optional offline AI into one calm desktop window—stored directly on your disk.
               </p>
 
-              <div className="mt-10 flex flex-wrap items-center gap-3.5">
+              <div className="mt-8 flex flex-col gap-2.5 sm:mt-10 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                 <a
                   href={heroDownloadUrl}
                   target="_blank"
@@ -165,32 +168,34 @@ export const HomeView = memo(function HomeView({
                       source: 'hero',
                     })
                   }
-                  className="inline-flex items-center gap-2.5 whitespace-nowrap rounded-full bg-[var(--signal)] px-6 py-3 text-[14px] font-semibold text-white transition-colors hover:bg-[var(--signal-hot)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--signal)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--page)]"
+                  className="inline-flex h-12 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl bg-[var(--signal)] px-6 text-[14px] font-semibold text-white shadow-sm transition-colors hover:bg-[var(--signal-hot)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--signal)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--page)] sm:h-11 sm:w-auto sm:rounded-full"
                 >
-                  <OsIcon os={detectedOs} className="h-4 w-4" />
+                  <OsIcon os={detectedOs} className="h-4 w-4 shrink-0" />
                   <span>{primaryDownloadText}</span>
                 </a>
 
-                <a
-                  href="#try-brinsharp"
-                  className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-[var(--line-strong)] bg-[var(--surface)]/85 px-6 py-3 text-[14px] font-medium text-[var(--text)] backdrop-blur-sm transition-colors hover:border-[var(--signal)] hover:text-[var(--signal)]"
-                >
-                  <span>Try Live Interface</span>
-                  <ArrowRight className="h-4 w-4" />
-                </a>
+                <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:items-center sm:gap-2.5">
+                  <a
+                    href="#try-brinsharp"
+                    className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[var(--line-strong)] bg-[var(--surface)]/90 px-4 text-[13.5px] font-medium text-[var(--text)] backdrop-blur-sm transition-colors hover:border-[var(--signal)] hover:text-[var(--signal)] sm:rounded-full sm:px-5 sm:text-[14px]"
+                  >
+                    <span>Live Preview</span>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                  </a>
 
-                <a
-                  href={config.repoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-3 text-[14px] font-medium text-[var(--muted)] transition-colors hover:text-[var(--text)]"
-                >
-                  <span>GitHub</span>
-                  <ArrowUpRight className="h-4 w-4" />
-                </a>
+                  <a
+                    href={config.repoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[var(--line)] bg-[var(--surface)]/70 px-4 text-[13.5px] font-medium text-[var(--muted)] backdrop-blur-sm transition-colors hover:border-[var(--line-strong)] hover:text-[var(--text)] sm:rounded-full sm:border-transparent sm:bg-transparent sm:px-3.5 sm:text-[14px]"
+                  >
+                    <span>GitHub</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
+                  </a>
+                </div>
               </div>
 
-              <div className="mt-6 flex flex-wrap items-center gap-3 font-mono text-[12.5px] text-[var(--subtle)]">
+              <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[12px] text-[var(--subtle)] sm:mt-6 sm:text-[12.5px]">
                 <span>
                   Direct {release.tagName} installer ·{' '}
                   <a
@@ -205,7 +210,7 @@ export const HomeView = memo(function HomeView({
                   onClick={() =>
                     handleCopy('clone', 'git clone https://github.com/Saboor-Hamedi/lumina.git')
                   }
-                  className="inline-flex items-center gap-2 rounded-md border border-[var(--line)] bg-[var(--soft)] px-2.5 py-1 text-[var(--muted)] transition-colors hover:border-[var(--signal)] hover:text-[var(--signal-hot)]"
+                  className="hidden items-center gap-2 rounded-md border border-[var(--line)] bg-[var(--soft)] px-2.5 py-1 text-[var(--muted)] transition-colors hover:border-[var(--signal)] hover:text-[var(--signal-hot)] sm:inline-flex"
                 >
                   <span>$ git clone Saboor-Hamedi/lumina</span>
                   {copiedKey === 'clone' ? (
@@ -249,7 +254,7 @@ export const HomeView = memo(function HomeView({
       {/* ==================== ACT II: INTERACTIVE BRINSHARP INTERFACE ==================== */}
       <section
         id="try-brinsharp"
-        className="scroll-mt-[72px] border-t border-[var(--line)] bg-[var(--gallery)] py-20 lg:py-28"
+        className="scroll-mt-[72px] border-t border-[var(--line)] bg-[var(--gallery)] py-14 sm:py-20 lg:py-28"
       >
         <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
@@ -267,30 +272,36 @@ export const HomeView = memo(function HomeView({
           </div>
 
           <div className="mt-10">
-            <LuminaWorkspacePreview
-              latestTag={release.tagName}
-              backdropPresetId={requestedBackdrop.id}
-              backdropSyncKey={requestedBackdrop.key}
-              onBackdropPresetChange={setActiveBackdropId}
-            />
+            <Suspense
+              fallback={
+                <div className="lumina-skeleton h-[540px] w-full rounded-2xl border border-[var(--line)]" />
+              }
+            >
+              <LuminaWorkspacePreview
+                latestTag={release.tagName}
+                backdropPresetId={requestedBackdrop.id}
+                backdropSyncKey={requestedBackdrop.key}
+                onBackdropPresetChange={setActiveBackdropId}
+              />
+            </Suspense>
           </div>
 
-          <div className="mt-6 rounded-2xl border border-[var(--line)] bg-[var(--surface)]/80 p-4 sm:p-5">
-            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-              <div className="flex items-baseline gap-2.5">
+          <div className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)]/80 p-3.5 sm:mt-6 sm:p-5">
+            <div className="mb-2.5 flex items-center justify-between gap-2 sm:mb-3">
+              <div className="flex items-baseline gap-2">
                 <p className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[var(--signal)]">
-                  STUDIO WALLPAPERS
+                  BACKDROPS
                 </p>
-                <span className="text-xs text-[var(--muted)]">
-                  {COVER_WALLPAPERS.length} bundled backgrounds for App Backdrop &amp; Note Covers
+                <span className="hidden text-xs text-[var(--muted)] sm:inline">
+                  {COVER_WALLPAPERS.length} studio wallpapers
                 </span>
               </div>
-              <span className="font-mono text-[11px] text-[var(--subtle)]">
-                Active: {COVER_WALLPAPERS.find((w) => w.id === activeBackdropId)?.label ?? 'Emerald Mist'}
+              <span className="truncate font-mono text-[11px] text-[var(--subtle)]">
+                {COVER_WALLPAPERS.find((w) => w.id === activeBackdropId)?.label ?? 'Emerald Mist'}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-7">
+            <div className="no-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto pb-0.5 sm:grid sm:grid-cols-4 sm:overflow-visible sm:pb-0 md:grid-cols-7">
               {COVER_WALLPAPERS.map((wp) => {
                 const isActive = activeBackdropId === wp.id;
                 return (
@@ -300,7 +311,7 @@ export const HomeView = memo(function HomeView({
                     onClick={() => handleSelectWallpaper(wp.id)}
                     aria-pressed={isActive}
                     title={`Apply ${wp.label} backdrop`}
-                    className={`group relative aspect-[16/10] overflow-hidden rounded-lg border text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--signal)] ${
+                    className={`group relative aspect-[16/10] w-[112px] shrink-0 snap-start overflow-hidden rounded-lg border text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--signal)] sm:w-auto ${
                       isActive
                         ? 'border-[var(--signal)] ring-2 ring-[var(--signal)]/35'
                         : 'border-[var(--line)] hover:border-[var(--line-strong)]'

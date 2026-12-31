@@ -41,6 +41,7 @@ export function useDocumentSeo(params: {
     upsertMeta('meta[name="description"]', 'name', 'description', meta.description);
     upsertMeta('meta[name="robots"]', 'name', 'robots', meta.robots);
     upsertMeta('meta[property="og:type"]', 'property', 'og:type', meta.ogType);
+    upsertMeta('meta[property="og:site_name"]', 'property', 'og:site_name', `${config.siteName || 'Brinsharp'} Documentation`);
     upsertMeta('meta[property="og:title"]', 'property', 'og:title', meta.title);
     upsertMeta('meta[property="og:description"]', 'property', 'og:description', meta.description);
     upsertMeta('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);
@@ -49,7 +50,7 @@ export function useDocumentSeo(params: {
     upsertMeta('meta[name="twitter:description"]', 'name', 'twitter:description', meta.description);
     upsertMeta('meta[name="twitter:image"]', 'name', 'twitter:image', absoluteOgImage);
 
-    const existingJsonLd = document.getElementById('lumina-route-jsonld');
+    const existingJsonLd = document.getElementById('brinsharp-route-jsonld');
     const jsonLd = buildRouteJsonLd(origin, meta);
     if (!jsonLd) {
       existingJsonLd?.remove();
@@ -58,7 +59,7 @@ export function useDocumentSeo(params: {
 
     const script =
       (existingJsonLd as HTMLScriptElement | null) ?? document.createElement('script');
-    script.id = 'lumina-route-jsonld';
+    script.id = 'brinsharp-route-jsonld';
     script.type = 'application/ld+json';
     script.textContent = JSON.stringify(jsonLd);
     if (!existingJsonLd) {

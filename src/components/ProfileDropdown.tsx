@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ChevronDown,
   Download,
   LayoutDashboard,
   LogOut,
@@ -77,68 +76,52 @@ export function ProfileDropdown({
           onClick={() => setOpen((prev) => !prev)}
           aria-haspopup="menu"
           aria-expanded={open}
-          aria-label="Open profile menu"
+          aria-label="Account menu"
           title={user.name}
-          className="lumina-focus-ring inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] pl-1.5 pr-2 text-[13px] font-medium text-[var(--text)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--soft)] sm:pr-2.5"
+          className={`lumina-focus-ring grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full border transition-all duration-150 ${
+            open
+              ? 'border-[var(--signal)] ring-2 ring-[var(--signal)]/25'
+              : 'border-[var(--line)] hover:border-[var(--line-strong)]'
+          }`}
+          style={{ backgroundColor: user.accentColor }}
         >
-          <span
-            className="grid h-6 w-6 shrink-0 place-items-center rounded-full font-mono text-[10px] font-bold text-[#10141c]"
-            style={{ backgroundColor: user.accentColor }}
-          >
+          <span className="font-mono text-[11px] font-bold tracking-tight text-[#10141c]">
             {getInitials(user.name)}
           </span>
-          <span className="hidden max-w-[88px] truncate sm:inline">
-            {user.name.split(' ')[0]}
-          </span>
-          <ChevronDown
-            className={`h-3.5 w-3.5 text-[var(--muted)] transition-transform duration-150 ${
-              open ? 'rotate-180' : ''
-            }`}
-          />
         </button>
 
         {open && (
           <div
             role="menu"
             aria-label="Account menu"
-            className="lumina-popover-enter absolute right-0 z-50 mt-2 w-60 overflow-hidden rounded-2xl border border-[var(--line-strong)] bg-[var(--surface-elevated)] shadow-xl backdrop-blur-xl"
+            className="lumina-popover-enter absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-xl border border-[var(--line-strong)] bg-[var(--surface-elevated)] shadow-xl backdrop-blur-xl"
           >
-            {/* User Identity Header */}
-            <div className="flex items-center gap-3 border-b border-[var(--line)] px-3.5 py-3">
-              <span
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl font-mono text-xs font-bold text-[#10141c]"
-                style={{ backgroundColor: user.accentColor }}
-              >
-                {getInitials(user.name)}
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <p className="truncate text-[13px] font-semibold text-[var(--text)]">
-                    {user.name}
-                  </p>
-                  {isAdmin && (
-                    <span className="shrink-0 rounded-md bg-[var(--signal-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--signal)]">
-                      Admin
-                    </span>
-                  )}
-                </div>
-                <p className="truncate text-[11.5px] text-[var(--subtle)]">{user.email}</p>
+            <div className="border-b border-[var(--line)] px-3.5 py-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="truncate text-[13px] font-semibold text-[var(--text)]">
+                  {user.name}
+                </p>
+                {isAdmin && (
+                  <span className="shrink-0 rounded bg-[var(--signal-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--signal)]">
+                    Admin
+                  </span>
+                )}
               </div>
+              <p className="mt-0.5 truncate text-[11px] text-[var(--subtle)]">{user.email}</p>
             </div>
 
-            {/* Primary Navigation & Admin Actions */}
-            <div className="p-1.5">
+            <div className="p-1">
               <button
                 type="button"
                 role="menuitem"
                 onClick={() => handleSelect(() => onNavigate('dashboard'))}
-                className={`lumina-focus-ring flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] font-medium transition-colors ${
+                className={`lumina-focus-ring flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium transition-colors ${
                   activeView === 'dashboard'
                     ? 'bg-[var(--signal-soft)] text-[var(--signal)]'
                     : 'text-[var(--text)] hover:bg-[var(--soft)]'
                 }`}
               >
-                <LayoutDashboard className="h-4 w-4 shrink-0 opacity-80" />
+                <LayoutDashboard className="h-3.5 w-3.5 shrink-0 opacity-75" />
                 <span>Dashboard</span>
               </button>
 
@@ -148,13 +131,13 @@ export function ProfileDropdown({
                     type="button"
                     role="menuitem"
                     onClick={() => handleSelect(() => onNavigate('admin'))}
-                    className={`lumina-focus-ring flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] font-medium transition-colors ${
+                    className={`lumina-focus-ring flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium transition-colors ${
                       activeView === 'admin'
                         ? 'bg-[var(--signal-soft)] text-[var(--signal)]'
                         : 'text-[var(--text)] hover:bg-[var(--soft)]'
                     }`}
                   >
-                    <Shield className="h-4 w-4 shrink-0 opacity-80" />
+                    <Shield className="h-3.5 w-3.5 shrink-0 opacity-75" />
                     <span>Admin Console</span>
                   </button>
 
@@ -162,9 +145,9 @@ export function ProfileDropdown({
                     type="button"
                     role="menuitem"
                     onClick={() => handleSelect(onNewPost)}
-                    className="lumina-focus-ring flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] font-medium text-[var(--text)] transition-colors hover:bg-[var(--soft)]"
+                    className="lumina-focus-ring flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-[var(--text)] transition-colors hover:bg-[var(--soft)]"
                   >
-                    <PenSquare className="h-4 w-4 shrink-0 text-[var(--signal)]" />
+                    <PenSquare className="h-3.5 w-3.5 shrink-0 text-[var(--signal)]" />
                     <span>New Post</span>
                   </button>
                 </>
@@ -175,23 +158,22 @@ export function ProfileDropdown({
                   type="button"
                   role="menuitem"
                   onClick={handleInstallClick}
-                  className="lumina-focus-ring flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] font-medium text-[var(--text)] transition-colors hover:bg-[var(--soft)]"
+                  className="lumina-focus-ring flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-[var(--text)] transition-colors hover:bg-[var(--soft)]"
                 >
-                  <Download className="h-4 w-4 shrink-0 opacity-80" />
+                  <Download className="h-3.5 w-3.5 shrink-0 opacity-75" />
                   <span>Install App</span>
                 </button>
               )}
             </div>
 
-            {/* Session Actions */}
-            <div className="border-t border-[var(--line)] p-1.5">
+            <div className="border-t border-[var(--line)] p-1">
               <button
                 type="button"
                 role="menuitem"
                 onClick={() => handleSelect(onLogout)}
-                className="lumina-focus-ring flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] font-medium text-[var(--muted)] transition-colors hover:bg-rose-500/10 hover:text-rose-500"
+                className="lumina-focus-ring flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-[var(--muted)] transition-colors hover:bg-rose-500/10 hover:text-rose-500"
               >
-                <LogOut className="h-4 w-4 shrink-0" />
+                <LogOut className="h-3.5 w-3.5 shrink-0" />
                 <span>Sign out</span>
               </button>
             </div>

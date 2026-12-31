@@ -269,64 +269,68 @@ export function LuminaWorkspacePreview({
 
   return (
     <div className="space-y-3">
-      {/* External Controls (custom LuminaDropdown) */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-0.5 rounded-full border border-[var(--line)] bg-[var(--surface)] p-0.5">
+      {/* External Controls (compact single-row scroll on mobile) */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="no-scrollbar flex w-full items-center gap-2 overflow-x-auto pb-0.5 sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0">
+          <div className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-[var(--line)] bg-[var(--surface)] p-0.5">
             <button
               type="button"
               onClick={() => setModernUi(true)}
-              className={`rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
+              className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors sm:px-3 ${
                 modernUi
                   ? 'bg-[var(--text)] text-[var(--page)]'
                   : 'text-[var(--muted)] hover:text-[var(--text)]'
               }`}
             >
-              Islands UI
+              Islands
             </button>
             <button
               type="button"
               onClick={() => setModernUi(false)}
-              className={`rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
+              className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors sm:px-3 ${
                 !modernUi
                   ? 'bg-[var(--text)] text-[var(--page)]'
                   : 'text-[var(--muted)] hover:text-[var(--text)]'
               }`}
             >
-              Classic UI
+              Classic
             </button>
           </div>
 
-          <LuminaDropdown
-            ariaLabel="Select Brinsharp studio theme"
-            value={themeId}
-            onChange={(val) => {
-              setThemeId(val);
-              setAccentOverride('');
-            }}
-            variant="pill"
-            size="sm"
-            menuWidth={244}
-            leading={<Palette className="h-3.5 w-3.5 text-[var(--subtle)]" />}
-            options={LUMINA_THEMES.map((t) => ({
-              value: t.id,
-              label: t.name,
-              description: t.description,
-              swatch: t.textAccent,
-              badge: t.isDark ? 'Dark' : 'Light',
-              section: t.isDark ? 'Dark Studio Themes (14)' : 'Light Studio Themes (4)',
-            }))}
-          />
+          <div className="shrink-0">
+            <LuminaDropdown
+              ariaLabel="Select Brinsharp studio theme"
+              value={themeId}
+              onChange={(val) => {
+                setThemeId(val);
+                setAccentOverride('');
+              }}
+              variant="pill"
+              size="sm"
+              menuWidth={244}
+              leading={<Palette className="h-3.5 w-3.5 text-[var(--subtle)]" />}
+              options={LUMINA_THEMES.map((t) => ({
+                value: t.id,
+                label: t.name,
+                description: t.description,
+                swatch: t.textAccent,
+                badge: t.isDark ? 'Dark' : 'Light',
+                section: t.isDark ? 'Dark Studio Themes (14)' : 'Light Studio Themes (4)',
+              }))}
+            />
+          </div>
 
-          <PreviewBackdropPopover
-            backdrop={backdrop}
-            onChange={setBackdrop}
-            onPresetSelected={onBackdropPresetChange}
-          />
+          <div className="shrink-0">
+            <PreviewBackdropPopover
+              backdrop={backdrop}
+              onChange={setBackdrop}
+              onPresetSelected={onBackdropPresetChange}
+            />
+          </div>
         </div>
 
-        <p className="font-mono text-[11px] text-[var(--subtle)]">
-          18 studio themes · 14 wallpapers · 28 languages
+        <p className="hidden shrink-0 font-mono text-[11px] text-[var(--subtle)] lg:block">
+          18 themes · 14 wallpapers · 28 languages
         </p>
       </div>
 
