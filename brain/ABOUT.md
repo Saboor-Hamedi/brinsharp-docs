@@ -34,8 +34,8 @@ Our goal is to make every Lumina feature easy to discover, search, try in the br
 | Project Name | Lumina Documentation |
 | Upstream Repo | [`https://github.com/Saboor-Hamedi/lumina.git`](https://github.com/Saboor-Hamedi/lumina.git) |
 | Documentation Source | [`brain/`](https://github.com/Saboor-Hamedi/lumina/tree/master/brain) on `master` branch |
-| Creator & Maintainer | Saboor Hamedi (`saboorhamedi49@gmail.com`) |
-| License | [MIT License](./LICENSE) |
+| Creator & Maintainer | Saboor Hamedi |
+| License | [MIT License](../LICENSE) |
 | Primary Stack | React 19, TypeScript, Vite 8, Tailwind CSS v4, Express 4, Firebase Auth & Firestore |
 
 ---

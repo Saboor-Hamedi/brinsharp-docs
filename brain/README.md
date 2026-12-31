@@ -1,6 +1,6 @@
 # Lumina Documentation Portal
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../LICENSE)
 [![Repository](https://img.shields.io/badge/GitHub-Saboor--Hamedi%2Flumina-181717?logo=github)](https://github.com/Saboor-Hamedi/lumina)
 [![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=000)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=fff)](https://www.typescriptlang.org)
@@ -114,7 +114,7 @@ npm start
 
 ## Environment Variables
 
-Defined in [`.env.example`](./.env.example):
+Defined in [`.env.example`](../.env.example):
 
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
@@ -141,7 +141,7 @@ Defined in [`.env.example`](./.env.example):
 
 ## Syncing Docs from GitHub `brain/`
 
-1. Sign in with Google using the authorized admin account (`saboorhamedi49@gmail.com` or any UID listed under `/admins/{uid}`).
+1. Sign in with Google using the authorized admin account (configured in `firestore.rules` or listed under `/admins/{uid}`).
 2. Open the **Admin Console**.
 3. Click **Sync GitHub** in the top bar (or **Export & Backup → Sync & Clean Database**).
 4. The portal will:
@@ -154,11 +154,11 @@ Defined in [`.env.example`](./.env.example):
 
 ## Security & Access Control
 
-Security rules live in [`firestore.rules`](./firestore.rules) and mirror the schema in [`firebase-blueprint.json`](./firebase-blueprint.json). See [`security_spec.md`](./security_spec.md) for the full threat model.
+Security rules live in [`firestore.rules`](../firestore.rules) and mirror the schema in [`firebase-blueprint.json`](../firebase-blueprint.json). See [`security_spec.md`](./security_spec.md) for the full threat model.
 
 - **Public reads:** Only `published` documents in `/docPosts`, plus `/docCategories`, `/docFeedback`, and `/siteConfig`.
 - **PII isolation:** `/users/{uid}` is readable only by the verified owner or an admin.
-- **Role enforcement:** Only verified admins (`saboorhamedi49@gmail.com` with `email_verified == true` or a `/admins/{uid}` marker) can create, edit, sync, or delete docs, categories, site config, and audit events.
+- **Role enforcement:** Only verified admins (the configured admin account with `email_verified == true` or a `/admins/{uid}` marker) can create, edit, sync, or delete docs, categories, site config, and audit events.
 - **Atomic feedback voting:** One vote per verified user per published guide, enforced via Firestore rules.
 - **Safe rendering:** URLs are sanitized before rendering, and server headers include `nosniff`, `Referrer-Policy`, `Permissions-Policy`, and production HSTS.
 
@@ -213,4 +213,4 @@ Security rules live in [`firestore.rules`](./firestore.rules) and mirror the sch
 
 ## License
 
-Released under the [MIT License](./LICENSE) © 2026 Saboor Hamedi.
+Released under the [MIT License](../LICENSE) © 2026 Saboor Hamedi.

@@ -25,7 +25,7 @@ Project maintainers are responsible for clarifying and enforcing our standards o
 
 ## Reporting
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the maintainer through GitHub at [`https://github.com/Saboor-Hamedi/lumina/issues`](https://github.com/Saboor-Hamedi/lumina/issues) or by email at `saboorhamedi49@gmail.com`. All complaints will be reviewed and investigated promptly and fairly.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the maintainer through GitHub at [`https://github.com/Saboor-Hamedi/lumina/issues`](https://github.com/Saboor-Hamedi/lumina/issues). All complaints will be reviewed and investigated promptly and fairly.
 
 ## Attribution
 
