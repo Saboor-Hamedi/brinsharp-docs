@@ -133,41 +133,40 @@ export const AdminDashboard = memo(function AdminDashboard({
 
   const tabLabel =
     activeTab === 'posts'
-      ? 'Posts Management'
+      ? 'Posts'
+      : activeTab === 'downloads'
+      ? 'Downloads'
       : activeTab === 'feedback'
-      ? 'Feedback Analytics'
+      ? 'Feedback'
       : activeTab === 'users'
-      ? 'Users & Access'
+      ? 'Users'
       : activeTab === 'audit'
-      ? 'Activity Log'
+      ? 'Activity'
       : activeTab === 'export'
-      ? 'Export & Backup'
+      ? 'Export'
       : 'Settings';
 
   return (
-    <div className="mx-auto max-w-[1360px] px-4 py-5 pb-12 sm:px-8 sm:py-8 lg:px-12 lg:py-10">
-      <div className="flex items-start justify-between gap-3 border-b border-[var(--line)] pb-4 sm:items-end sm:pb-5">
+    <div className="mx-auto max-w-[1200px] px-4 py-6 pb-14 sm:px-8 sm:py-9 lg:px-10">
+      <div className="flex items-center justify-between gap-3 border-b border-[var(--line)] pb-5">
         <div className="min-w-0">
-          <p className="text-[11px] text-[var(--subtle)] sm:text-xs">Admin / {tabLabel}</p>
-          <h1 className="mt-0.5 truncate font-display text-xl font-semibold tracking-tight text-[var(--text)] sm:text-2xl">
-            Documentation Console
+          <p className="text-[11px] font-medium text-[var(--subtle)]">Admin / {tabLabel}</p>
+          <h1 className="mt-0.5 truncate font-display text-lg font-semibold tracking-tight text-[var(--text)] sm:text-2xl">
+            Admin Console
           </h1>
-          <p className="mt-0.5 truncate text-xs text-[var(--muted)]">
-            {config.siteName} · {user.name}
-          </p>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             disabled={syncingBrain}
             onClick={onResetDefaults}
             aria-label="Sync docs from GitHub brain/"
-            title="Sync all live docs from GitHub brain/ and remove stale docs"
-            className="lumina-focus-ring inline-flex h-8 w-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--soft)] hover:text-[var(--text)] disabled:opacity-60 sm:h-9 sm:w-auto sm:px-3"
+            title="Sync all live docs from GitHub brain/"
+            className="lumina-focus-ring inline-flex h-9 w-9 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--soft)] hover:text-[var(--text)] disabled:opacity-60 sm:w-auto sm:px-3"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${syncingBrain ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">{syncingBrain ? 'Syncing...' : 'Sync GitHub'}</span>
+            <span className="hidden sm:inline">{syncingBrain ? 'Syncing…' : 'Sync'}</span>
           </button>
           {activeTab !== 'export' && (
             <button
@@ -175,7 +174,7 @@ export const AdminDashboard = memo(function AdminDashboard({
               onClick={() => onTabChange('export')}
               aria-label="Export & backup"
               title="Export & backup"
-              className="lumina-focus-ring inline-flex h-8 w-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--soft)] hover:text-[var(--text)] sm:h-9 sm:w-auto sm:px-3"
+              className="lumina-focus-ring inline-flex h-9 w-9 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--soft)] hover:text-[var(--text)] sm:w-auto sm:px-3"
             >
               <Download className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Export</span>
@@ -185,11 +184,10 @@ export const AdminDashboard = memo(function AdminDashboard({
             type="button"
             onClick={onNewPost}
             aria-label="New post"
-            className="lumina-focus-ring inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[var(--signal)] px-2.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--signal-hot)] sm:h-9 sm:px-3.5"
+            className="lumina-focus-ring inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[var(--signal)] px-3 text-xs font-semibold text-white transition-colors hover:bg-[var(--signal-hot)] sm:px-3.5"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span className="sm:hidden">New</span>
-            <span className="hidden sm:inline">New Post</span>
+            <span>New Post</span>
           </button>
         </div>
       </div>
@@ -210,14 +208,14 @@ export const AdminDashboard = memo(function AdminDashboard({
         </div>
       )}
 
-      <div className="-mx-4 mt-5 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:mt-6 sm:px-0">
-        <div className="inline-flex min-w-full items-center gap-1 rounded-xl border border-[var(--line)] bg-[var(--soft)] p-1 sm:min-w-0">
+      <div className="no-scrollbar -mx-4 mt-5 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <div className="inline-flex min-w-full items-center gap-1 rounded-lg border border-[var(--line)] bg-[var(--soft)] p-1 sm:min-w-0">
           {ADMIN_TABS.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => onTabChange(tab.id)}
-              className={`lumina-focus-ring min-h-[40px] flex-1 shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors sm:min-h-0 sm:flex-none sm:px-3.5 ${
+              className={`lumina-focus-ring h-9 flex-1 shrink-0 cursor-pointer whitespace-nowrap rounded-md px-3 text-xs font-medium transition-colors sm:flex-none sm:px-3.5 ${
                 activeTab === tab.id
                   ? 'bg-[var(--surface-elevated)] text-[var(--text)] shadow-sm'
                   : 'text-[var(--muted)] hover:text-[var(--text)]'

@@ -36,6 +36,7 @@ export const Navbar = memo(function Navbar({
   onLogout,
 }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
 
   // Toggle frosted elevation directly on the DOM node (zero re-renders on scroll)
@@ -70,6 +71,7 @@ export const Navbar = memo(function Navbar({
   const handleNav = (view: ViewMode) => {
     onNavigate(view);
     setMobileOpen(false);
+    setProfileOpen(false);
   };
 
   return (
@@ -164,14 +166,21 @@ export const Navbar = memo(function Navbar({
               user={user}
               activeView={activeView}
               theme={theme}
+              open={profileOpen}
+              onOpenChange={(next) => {
+                setProfileOpen(next);
+                if (next) setMobileOpen(false);
+              }}
               onToggleTheme={onToggleTheme}
               onNavigate={handleNav}
               onNewPost={() => {
                 setMobileOpen(false);
+                setProfileOpen(false);
                 onNewPost();
               }}
               onLogout={() => {
                 setMobileOpen(false);
+                setProfileOpen(false);
                 onLogout();
               }}
             />
@@ -190,7 +199,13 @@ export const Navbar = memo(function Navbar({
 
           <button
             type="button"
-            onClick={() => setMobileOpen((open) => !open)}
+            onClick={() => {
+              setMobileOpen((open) => {
+                const next = !open;
+                if (next) setProfileOpen(false);
+                return next;
+              });
+            }}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
             className="lumina-focus-ring inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] md:hidden"

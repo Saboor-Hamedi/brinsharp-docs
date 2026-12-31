@@ -17,6 +17,8 @@ interface ProfileDropdownProps {
   user: SafeUser;
   activeView: ViewMode;
   theme: ThemeMode;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   onToggleTheme: () => void;
   onNavigate: (view: ViewMode) => void;
   onNewPost: () => void;
@@ -27,12 +29,13 @@ export function ProfileDropdown({
   user,
   activeView,
   theme,
+  open,
+  onOpenChange,
   onToggleTheme,
   onNavigate,
   onNewPost,
   onLogout,
 }: ProfileDropdownProps) {
-  const [open, setOpen] = useState(false);
   const [showIOSGuide, setShowIOSGuide] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
@@ -45,11 +48,11 @@ export function ProfileDropdown({
 
     const onPointerDown = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
+        onOpenChange(false);
       }
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') onOpenChange(false);
     };
 
     document.addEventListener('mousedown', onPointerDown);
@@ -58,15 +61,15 @@ export function ProfileDropdown({
       document.removeEventListener('mousedown', onPointerDown);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [open]);
+  }, [open, onOpenChange]);
 
   const handleSelect = (action: () => void) => {
-    setOpen(false);
+    onOpenChange(false);
     action();
   };
 
   const handleInstallClick = () => {
-    setOpen(false);
+    onOpenChange(false);
     if (isInstallable) {
       void install();
     } else if (isIOS) {
@@ -79,7 +82,7 @@ export function ProfileDropdown({
       <div ref={containerRef} className="relative">
         <button
           type="button"
-          onClick={() => setOpen((prev) => !prev)}
+          onClick={() => onOpenChange(!open)}
           aria-haspopup="menu"
           aria-expanded={open}
           aria-label="Account menu"

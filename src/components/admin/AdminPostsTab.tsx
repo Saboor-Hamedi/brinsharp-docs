@@ -138,10 +138,10 @@ export const AdminPostsTab = memo(function AdminPostsTab({
       {/* Compact clickable hairline KPI strip */}
       <div className="grid grid-cols-2 border-y border-[var(--line)] sm:grid-cols-4 sm:divide-x sm:divide-[var(--line)]">
         {[
-          { label: 'Total Posts', value: stats.total, target: 'all' as const },
+          { label: 'Total', value: stats.total, target: 'all' as const },
           { label: 'Published', value: stats.published, target: 'published' as const },
           { label: 'Drafts', value: stats.drafts, target: 'draft' as const },
-          { label: 'Total Words', value: stats.totalWords.toLocaleString(), target: null },
+          { label: 'Words', value: stats.totalWords.toLocaleString(), target: null },
         ].map((stat, idx) => {
           const mobileBorders = [
             idx >= 2 ? 'border-t border-[var(--line)] sm:border-t-0' : '',
@@ -154,9 +154,9 @@ export const AdminPostsTab = memo(function AdminPostsTab({
           const isActive = stat.target !== null && statusFilter === stat.target;
           if (stat.target === null) {
             return (
-              <div key={stat.label} className={`py-3.5 sm:py-4 ${mobileBorders}`}>
-                <p className="text-xs font-medium text-[var(--subtle)]">{stat.label}</p>
-                <p className="tabular-nums mt-1 font-display text-2xl font-semibold text-[var(--text)]">
+              <div key={stat.label} className={`py-3 sm:py-3.5 ${mobileBorders}`}>
+                <p className="text-[11px] font-medium text-[var(--subtle)]">{stat.label}</p>
+                <p className="tabular-nums mt-0.5 font-display text-xl font-semibold text-[var(--text)]">
                   {stat.value}
                 </p>
               </div>
@@ -167,12 +167,12 @@ export const AdminPostsTab = memo(function AdminPostsTab({
               key={stat.label}
               type="button"
               onClick={() => setStatusFilter(stat.target)}
-              className={`lumina-focus-ring py-3.5 text-left transition-colors hover:text-[var(--signal)] sm:py-4 ${mobileBorders}`}
+              className={`lumina-focus-ring cursor-pointer py-3 text-left transition-colors sm:py-3.5 ${mobileBorders}`}
             >
-              <p className={`text-xs font-medium ${isActive ? 'text-[var(--signal)]' : 'text-[var(--subtle)]'}`}>
+              <p className={`text-[11px] font-medium ${isActive ? 'text-[var(--signal)]' : 'text-[var(--subtle)]'}`}>
                 {stat.label}
               </p>
-              <p className="tabular-nums mt-1 font-display text-2xl font-semibold text-[var(--text)]">
+              <p className={`tabular-nums mt-0.5 font-display text-xl font-semibold ${isActive ? 'text-[var(--signal)]' : 'text-[var(--text)]'}`}>
                 {stat.value}
               </p>
             </button>
@@ -180,17 +180,17 @@ export const AdminPostsTab = memo(function AdminPostsTab({
         })}
       </div>
 
-      {/* Filter & Sort Bar */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+      {/* Filter & Sort Bar (consistent h-9 across all controls) */}
+      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="relative w-full sm:w-56">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--subtle)] sm:h-3.5 sm:w-3.5" />
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--subtle)]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search title, slug, tag..."
-              className="lumina-focus-ring min-h-[42px] w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] py-2 pl-9 pr-3 text-base text-[var(--text)] placeholder:text-[var(--subtle)] focus:border-[var(--signal)] sm:min-h-0 sm:py-1.5 sm:pl-8 sm:text-xs"
+              placeholder="Search posts..."
+              className="lumina-focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] pl-8 pr-3 text-xs text-[var(--text)] placeholder:text-[var(--subtle)] focus:border-[var(--signal)]"
             />
           </div>
 
@@ -218,27 +218,27 @@ export const AdminPostsTab = memo(function AdminPostsTab({
               menuWidth={190}
               options={[
                 { value: 'order', label: 'Sort: Order' },
-                { value: 'updated', label: 'Sort: Last Updated' },
+                { value: 'updated', label: 'Sort: Updated' },
                 { value: 'title', label: 'Sort: Title' },
-                { value: 'words', label: 'Sort: Word Count' },
+                { value: 'words', label: 'Sort: Words' },
               ]}
             />
           </div>
         </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5">
+        <div className="flex items-center gap-2.5">
           {hasFilters && (
-            <span className="tabular-nums text-xs text-[var(--subtle)]">
-              {filteredRows.length} of {posts.length} posts
+            <span className="hidden tabular-nums text-xs text-[var(--subtle)] sm:inline">
+              {filteredRows.length}/{posts.length}
             </span>
           )}
-          <div className="grid w-full grid-cols-4 items-center gap-0.5 rounded-lg border border-[var(--line)] bg-[var(--soft)] p-1 sm:inline-flex sm:w-auto">
+          <div className="grid h-9 w-full grid-cols-4 items-center gap-0.5 rounded-lg border border-[var(--line)] bg-[var(--soft)] p-0.5 sm:inline-flex sm:w-auto">
             {(['all', 'published', 'draft', 'archived'] as const).map((st) => (
               <button
                 key={st}
                 type="button"
                 onClick={() => setStatusFilter(st)}
-                className={`lumina-focus-ring min-h-[36px] rounded-md px-2 py-1.5 text-center text-xs font-medium capitalize transition-colors sm:min-h-0 sm:px-2.5 sm:py-1 ${
+                className={`lumina-focus-ring inline-flex h-full cursor-pointer items-center justify-center rounded-md px-2.5 text-[11.5px] font-medium capitalize transition-colors ${
                   statusFilter === st
                     ? 'bg-[var(--surface-elevated)] text-[var(--text)] shadow-sm'
                     : 'text-[var(--muted)] hover:text-[var(--text)]'
