@@ -5,6 +5,8 @@ import {
   LatestReleaseInfo,
   formatBytes,
 } from '../../lib/releases';
+import { detectedOsToPlatform, trackAppDownload } from '../../lib/downloads';
+import type { DownloadPlatformId } from '../../types/docs';
 
 export function OsIcon({ os, className }: { os: DetectedOs; className?: string }) {
   if (os === 'mac') {
@@ -52,6 +54,7 @@ export function DownloadSection({
   const downloadPackages = useMemo(
     () => [
       {
+        platformId: 'macos_dmg' as DownloadPlatformId,
         os: 'mac' as DetectedOs,
         platform: 'macOS Universal',
         subtitle: 'Apple Silicon & Intel',
@@ -62,6 +65,8 @@ export function DownloadSection({
         helperCmd: 'xattr -cr /Applications/Lumina.app',
       },
       {
+        platformId: 'windows_exe' as DownloadPlatformId,
+        secondaryPlatformId: 'windows_msi' as DownloadPlatformId,
         os: 'win' as DetectedOs,
         platform: 'Windows (x64)',
         subtitle: release.assets.winMsi ? 'Setup (.exe) or MSI below' : 'Setup installer (.exe)',
@@ -74,6 +79,7 @@ export function DownloadSection({
         helperCmd: 'More info → Run anyway',
       },
       {
+        platformId: 'linux_appimage' as DownloadPlatformId,
         os: 'linux' as DetectedOs,
         platform: 'Linux AppImage',
         subtitle: 'Portable amd64 binary',
@@ -84,6 +90,7 @@ export function DownloadSection({
         helperCmd: 'chmod +x Lumina-linux-amd64.AppImage',
       },
       {
+        platformId: 'linux_deb' as DownloadPlatformId,
         os: 'linux' as DetectedOs,
         platform: 'Debian / Ubuntu',
         subtitle: 'Native .deb package',
@@ -133,6 +140,13 @@ export function DownloadSection({
               href={heroDownloadUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() =>
+                trackAppDownload({
+                  platform: detectedOsToPlatform(detectedOs),
+                  version: release.tagName,
+                  source: 'section_primary',
+                })
+              }
               className="inline-flex items-center gap-2.5 whitespace-nowrap rounded-full bg-[var(--signal)] px-7 py-3.5 text-[14px] font-semibold text-white transition-colors hover:bg-[var(--signal-hot)]"
             >
               <OsIcon os={detectedOs} className="h-4 w-4" />
@@ -200,6 +214,14 @@ export function DownloadSection({
                       href={pkg.url}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={() =>
+                        trackAppDownload({
+                          platform: pkg.platformId,
+                          fileName: pkg.file,
+                          version: release.tagName,
+                          source: 'card',
+                        })
+                      }
                       className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[var(--text)] px-4 py-2 text-xs font-semibold text-[var(--page)] transition-colors hover:bg-[var(--signal)] hover:text-white"
                     >
                       <Download className="h-3.5 w-3.5" />
@@ -210,6 +232,13 @@ export function DownloadSection({
                         href={pkg.secondaryUrl}
                         target="_blank"
                         rel="noopener noreferrer"
+                        onClick={() =>
+                          trackAppDownload({
+                            platform: pkg.secondaryPlatformId ?? 'windows_msi',
+                            version: release.tagName,
+                            source: 'card_secondary',
+                          })
+                        }
                         className="text-center font-mono text-[11px] text-[var(--muted)] underline decoration-[var(--line-strong)] underline-offset-4 hover:text-[var(--signal)]"
                       >
                         {pkg.secondaryLabel}

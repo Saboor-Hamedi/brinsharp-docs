@@ -8,6 +8,7 @@ import {
   fetchLatestLuminaRelease,
   getPrimaryAssetUrl,
 } from '../lib/releases';
+import { detectedOsToPlatform, trackAppDownload } from '../lib/downloads';
 import { useCopyFeedback } from '../hooks/useCopyFeedback';
 import { COVER_WALLPAPERS, DEFAULT_APP_BACKDROP } from '../data/luminaWallpapers';
 import { DocCategory, DocPost, SiteConfig, ThemeMode } from '../types/docs';
@@ -157,6 +158,13 @@ export const HomeView = memo(function HomeView({
                   href={heroDownloadUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() =>
+                    trackAppDownload({
+                      platform: detectedOsToPlatform(detectedOs),
+                      version: release.tagName,
+                      source: 'hero',
+                    })
+                  }
                   className="inline-flex items-center gap-2.5 whitespace-nowrap rounded-full bg-[var(--signal)] px-6 py-3 text-[14px] font-semibold text-white transition-colors hover:bg-[var(--signal-hot)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--signal)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--page)]"
                 >
                   <OsIcon os={detectedOs} className="h-4 w-4" />

@@ -220,6 +220,32 @@ service cloud.firestore {
       data.timestamp is timestamp;
     }
 
+    function isValidDownloadPlatform(p) {
+      return p in ['macos_dmg', 'windows_exe', 'windows_msi', 'linux_appimage', 'linux_deb'];
+    }
+
+    function isValidDownloadStat(data) {
+      return data.keys().hasAll(['platform', 'fileName', 'count', 'lastVersion', 'updatedAt']) &&
+        data.keys().hasOnly(['platform', 'fileName', 'count', 'lastVersion', 'updatedAt']) &&
+        isValidDownloadPlatform(data.platform) &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 120 &&
+        data.count is int && data.count >= 0 && data.count <= 100000000 &&
+        data.lastVersion is string && data.lastVersion.size() >= 1 && data.lastVersion.size() <= 32 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDownloadEvent(data) {
+      return data.keys().hasAll(['platform', 'fileName', 'version', 'source', 'userUid', 'userName', 'createdAt']) &&
+        data.keys().hasOnly(['platform', 'fileName', 'version', 'source', 'userUid', 'userName', 'createdAt']) &&
+        isValidDownloadPlatform(data.platform) &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 120 &&
+        data.version is string && data.version.size() >= 1 && data.version.size() <= 32 &&
+        data.source in ['hero', 'section_primary', 'card', 'card_secondary'] &&
+        data.userUid is string && data.userUid.size() <= 128 &&
+        data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 60 &&
+        data.createdAt is timestamp;
+    }
+
     // ── /users/{userId} (PII Isolated) ─────────────────────────────────
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
@@ -454,6 +480,42 @@ service cloud.firestore {
         isValidAuditEvent(incoming()) &&
         incoming().actorId == request.auth.uid &&
         incoming().timestamp == request.time;
+      allow update: if false;
+      allow delete: if isValidId(eventId) && isAdmin();
+    }
+
+    // ── /appDownloadStats/{platformId} (Public +1 Increment, Admin Read) ─
+    match /appDownloadStats/{platformId} {
+      allow get: if isValidDownloadPlatform(platformId);
+      allow list: if isAdmin();
+
+      allow create: if isValidDownloadPlatform(platformId) &&
+        isValidDownloadStat(incoming()) &&
+        incoming().platform == platformId &&
+        incoming().count == 1 &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidDownloadPlatform(platformId) &&
+        isValidDownloadStat(incoming()) &&
+        incoming().platform == existing().platform &&
+        incoming().count == existing().count + 1 &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isValidDownloadPlatform(platformId) && isAdmin();
+    }
+
+    // ── /appDownloads/{eventId} (Public Create Log, Admin Read/Delete) ──
+    match /appDownloads/{eventId} {
+      allow get: if isValidId(eventId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(eventId) &&
+        isValidDownloadEvent(incoming()) &&
+        incoming().createdAt == request.time && (
+          (request.auth == null && incoming().userUid == '' && incoming().userName == 'Guest') ||
+          (request.auth != null && incoming().userUid == request.auth.uid)
+        );
+
       allow update: if false;
       allow delete: if isValidId(eventId) && isAdmin();
     }

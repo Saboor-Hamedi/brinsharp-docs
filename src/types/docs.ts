@@ -4,7 +4,7 @@ export type ViewMode = 'home' | 'docs' | 'shortcuts' | 'admin' | 'auth' | 'dashb
 
 export type AuthMode = 'login' | 'register';
 
-export type AdminTab = 'posts' | 'feedback' | 'users' | 'audit' | 'export' | 'settings';
+export type AdminTab = 'posts' | 'downloads' | 'feedback' | 'users' | 'audit' | 'export' | 'settings';
 
 export type ThemeMode = 'light' | 'dark';
 
@@ -104,6 +104,34 @@ export interface DocRevision {
 export interface DocFeedback {
   helpful: number;
   notHelpful: number;
+}
+
+export type DownloadPlatformId =
+  | 'macos_dmg'
+  | 'windows_exe'
+  | 'windows_msi'
+  | 'linux_appimage'
+  | 'linux_deb';
+
+export type DownloadSource = 'hero' | 'section_primary' | 'card' | 'card_secondary';
+
+export interface DownloadStat {
+  platform: DownloadPlatformId;
+  fileName: string;
+  count: number;
+  lastVersion: string;
+  updatedAt: string;
+}
+
+export interface DownloadEvent {
+  id: string;
+  platform: DownloadPlatformId;
+  fileName: string;
+  version: string;
+  source: DownloadSource;
+  userUid: string;
+  userName: string;
+  createdAt: string;
 }
 
 export type FeedbackSuggestionStatus = 'open' | 'resolved' | 'dismissed';
