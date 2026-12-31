@@ -142,18 +142,18 @@ export const HomeView = memo(function HomeView({
         <div className="relative z-[3] flex flex-1 items-center py-16 lg:py-24">
           <div className="mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-12">
             <div className="max-w-[820px]">
-              <p className="mb-7 font-mono text-[12px] font-medium tracking-[0.08em] text-[var(--muted)]">
-                LOCAL-FIRST DESKTOP STUDIO · TAURI 2.0 &amp; RUST · {release.tagName} · {config.license}
+              <p className="mb-6 font-mono text-[12px] font-medium tracking-[0.08em] text-[var(--muted)] sm:mb-7">
+                FREE &amp; OPEN SOURCE · {release.tagName}
               </p>
 
-              <h1 className="text-balance font-display text-[clamp(3.1rem,7.2vw,6.25rem)] font-bold leading-[0.98] tracking-[-0.045em] text-[var(--text)]">
-                Plain files,
+              <h1 className="text-balance font-display text-[clamp(3rem,7.2vw,6.2rem)] font-bold leading-[0.98] tracking-[-0.045em] text-[var(--text)]">
+                Write, think,
                 <br />
-                <span className="text-[var(--signal)]">spatial clarity.</span>
+                <span className="text-[var(--signal)]">stay organized.</span>
               </h1>
 
-              <p className="mt-7 max-w-[54ch] text-[clamp(1.05rem,1.45vw,1.22rem)] leading-[1.65] text-[var(--muted)]">
-                Brinsharp brings CodeMirror 6 notes, infinite .canvas whiteboards, a real ConPTY/PTY terminal, and optional offline AI into one calm desktop window—stored directly on your disk.
+              <p className="mt-6 max-w-[46ch] text-[clamp(1.05rem,1.45vw,1.22rem)] leading-[1.65] text-[var(--muted)] sm:mt-7">
+                A fast, private desktop workspace for your notes, visual boards, and AI assistant — saved right on your computer.
               </p>
 
               <div className="mt-8 flex flex-col gap-2.5 sm:mt-10 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
@@ -228,10 +228,10 @@ export const HomeView = memo(function HomeView({
         <div className="relative z-[3] border-t border-[var(--line)] bg-[var(--surface)]/75 backdrop-blur-md">
           <div className="mx-auto grid max-w-[1320px] grid-cols-2 divide-y divide-[var(--line)] px-5 sm:px-8 md:grid-cols-4 md:divide-x md:divide-y-0 lg:px-12">
             {[
-              { k: 'LATEST RELEASE', v: release.tagName },
-              { k: 'LANGUAGES', v: '28 Locales · RTL' },
-              { k: 'STUDIO THEMES', v: '14 Dark · 4 Light' },
-              { k: 'EXPORTS', v: 'HTML · MD · PDF · DOC · ZIP' },
+              { k: 'LATEST', v: release.tagName },
+              { k: 'LANGUAGES', v: '28 + RTL' },
+              { k: 'THEMES', v: '18 Built-in' },
+              { k: 'PRIVACY', v: '100% Local' },
             ].map((spec, idx) => (
               <div
                 key={spec.k}
@@ -260,14 +260,14 @@ export const HomeView = memo(function HomeView({
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
               <p className="font-mono text-[12px] font-semibold tracking-[0.12em] text-[var(--signal)]">
-                01 / TRY THE INTERFACE
+                01 / TRY IT
               </p>
-              <h2 className="text-balance mt-3 font-display text-[clamp(2.2rem,4.4vw,3.75rem)] font-bold leading-[1.04] tracking-[-0.035em] text-[var(--text)]">
-                Feel Brinsharp before you install.
+              <h2 className="text-balance mt-3 font-display text-[clamp(2rem,4.4vw,3.5rem)] font-bold leading-[1.04] tracking-[-0.035em] text-[var(--text)]">
+                Try it right here.
               </h2>
             </div>
             <p className="max-w-md text-sm leading-relaxed text-[var(--muted)]">
-              Swap studio <strong>Backdrop</strong> frames, add or reposition <strong>Meta Background</strong> note covers, pick any of the <strong>18 themes</strong>, open the <strong>Local Graph</strong>, or switch across 28 RTL-ready languages.
+              Switch themes, change the backdrop, or explore the notes, canvas, and graph before you download.
             </p>
           </div>
 
@@ -355,10 +355,10 @@ export const HomeView = memo(function HomeView({
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="font-mono text-[12px] font-semibold tracking-[0.12em] text-[var(--signal)]">
-                03 / DOCUMENTATION
+                03 / GUIDES
               </p>
-              <h2 className="mt-3 font-display text-[clamp(2.1rem,4.2vw,3.5rem)] font-bold leading-[1.06] tracking-[-0.035em] text-[var(--text)]">
-                Guides &amp; reference, ready to read.
+              <h2 className="mt-3 font-display text-[clamp(2rem,4.2vw,3.3rem)] font-bold leading-[1.06] tracking-[-0.035em] text-[var(--text)]">
+                Simple guides to get started.
               </h2>
             </div>
 
@@ -437,31 +437,31 @@ export const HomeView = memo(function HomeView({
         <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12">
           <div>
             <p className="font-mono text-[12px] font-semibold tracking-[0.12em] text-[var(--signal)]">
-              04 / DESIGN PRINCIPLES
+              04 / WHY BRINSHARP
             </p>
-            <h2 className="text-balance mt-3 font-display text-[clamp(2.2rem,4.6vw,3.9rem)] font-bold leading-[1.04] tracking-[-0.035em] text-[var(--text)]">
-              Focused software that
+            <h2 className="text-balance mt-3 font-display text-[clamp(2.1rem,4.6vw,3.7rem)] font-bold leading-[1.04] tracking-[-0.035em] text-[var(--text)]">
+              Calm software that
               <br />
-              respects your disk.
+              stays out of your way.
             </h2>
           </div>
 
-          <div className="mt-12 border-t border-[var(--line-strong)]">
+          <div className="mt-10 border-t border-[var(--line-strong)] sm:mt-12">
             {[
               {
                 num: '01',
-                title: 'Your vault is just a folder',
-                body: 'No proprietary databases, no cloud lock-in, and no subscription gate. Sync standard .md and .canvas files through Git, iCloud, or Syncthing.',
+                title: 'Your files stay yours',
+                body: 'Everything lives in a normal folder on your computer. No lock-in, no subscriptions, and easy to back up anywhere.',
               },
               {
                 num: '02',
-                title: 'Islands or Classic, your layout',
-                body: 'Drag tabs into vertical or horizontal splits, rearrange icons across both Activity Bars, and keep your cursor steady across Editor, AI, and Browser.',
+                title: 'Make it feel like home',
+                body: 'Pick from 18 light and dark themes, custom backdrops, and layouts built for 28 languages including right-to-left.',
               },
               {
                 num: '03',
-                title: 'AI with guardrails and offline control',
-                body: 'Run Ollama locally or connect DeepSeek, OpenAI, or Claude with inline Approve / Reject diff cards, multi-file Undo, and per-workspace profiles.',
+                title: 'AI you control',
+                body: 'Work privately offline or connect your own key, and always approve changes before anything is saved.',
               },
             ].map((row) => (
               <div

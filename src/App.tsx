@@ -512,6 +512,7 @@ export default function App() {
       <Navbar
         activeView={view}
         user={user}
+        authReady={authReady}
         onNavigate={handleNavigate}
         onOpenAuth={handleOpenAuth}
         onOpenSearch={handleOpenSearch}

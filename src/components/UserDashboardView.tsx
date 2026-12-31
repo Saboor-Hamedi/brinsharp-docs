@@ -140,13 +140,13 @@ export const UserDashboardView = memo(function UserDashboardView({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {isAdmin && (
             <button
               type="button"
               onClick={onNewPost}
               aria-label="New guide"
-              className="lumina-focus-ring inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[var(--signal)] px-2.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--signal-hot)] sm:h-9 sm:px-3.5"
+              className="lumina-focus-ring inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[var(--signal)] px-3 text-xs font-semibold text-white transition-colors hover:bg-[var(--signal-hot)] sm:px-3.5"
             >
               <FilePlus2 className="h-3.5 w-3.5" />
               <span className="sm:hidden">New</span>
@@ -158,7 +158,7 @@ export const UserDashboardView = memo(function UserDashboardView({
             onClick={onLogout}
             aria-label="Sign out"
             title="Sign out"
-            className="lumina-focus-ring inline-flex h-8 w-8 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--soft)] hover:text-[var(--text)] sm:h-9 sm:w-auto sm:px-3"
+            className="lumina-focus-ring inline-flex h-9 w-9 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--soft)] hover:text-[var(--text)] sm:w-auto sm:px-3"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Sign Out</span>

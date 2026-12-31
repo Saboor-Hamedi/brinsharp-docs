@@ -7,6 +7,7 @@ import { ProfileDropdown } from './ProfileDropdown';
 interface NavbarProps {
   activeView: ViewMode;
   user: SafeUser | null;
+  authReady: boolean;
   onNavigate: (view: ViewMode) => void;
   onOpenAuth: (mode: AuthMode) => void;
   onOpenSearch: () => void;
@@ -25,6 +26,7 @@ const PUBLIC_NAV_ITEMS: { id: ViewMode; label: string }[] = [
 export const Navbar = memo(function Navbar({
   activeView,
   user,
+  authReady,
   onNavigate,
   onOpenAuth,
   onOpenSearch,
@@ -145,17 +147,24 @@ export const Navbar = memo(function Navbar({
             onClick={onToggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="lumina-focus-ring inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--soft)] hover:text-[var(--text)]"
+            className="lumina-focus-ring hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--soft)] hover:text-[var(--text)] md:inline-flex"
           >
             <span key={theme} className="lumina-theme-icon inline-flex">
               {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </span>
           </button>
 
-          {user ? (
+          {!authReady ? (
+            <div
+              aria-hidden="true"
+              className="lumina-skeleton h-9 w-9 shrink-0 rounded-full border border-[var(--line)]"
+            />
+          ) : user ? (
             <ProfileDropdown
               user={user}
               activeView={activeView}
+              theme={theme}
+              onToggleTheme={onToggleTheme}
               onNavigate={handleNav}
               onNewPost={() => {
                 setMobileOpen(false);
@@ -215,7 +224,15 @@ export const Navbar = memo(function Navbar({
                 </button>
               );
             })}
-            {!user && (
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              className="flex min-h-[44px] items-center justify-between rounded-xl px-3.5 text-left text-sm font-medium text-[var(--muted)] hover:bg-[var(--soft)]/70 hover:text-[var(--text)]"
+            >
+              <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+            {authReady && !user && (
               <button
                 type="button"
                 onClick={() => {

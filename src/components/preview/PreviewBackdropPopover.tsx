@@ -56,7 +56,7 @@ export function PreviewBackdropPopover({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className={`inline-flex h-[30px] items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium transition-colors ${
+        className={`inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-[11.5px] font-medium transition-colors ${
           backdrop.enabled
             ? 'border-[var(--signal)]/50 bg-[var(--signal-soft)] text-[var(--signal)]'
             : 'border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--line-strong)]'

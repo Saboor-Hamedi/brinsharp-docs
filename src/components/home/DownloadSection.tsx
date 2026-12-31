@@ -131,8 +131,8 @@ export function DownloadSection({
           <h2 className="mt-4 font-display text-[clamp(2.9rem,6.5vw,5.4rem)] font-bold leading-[1.02] tracking-[-0.045em] text-[var(--text)]">
             Install Brinsharp.
           </h2>
-          <p className="text-balance mx-auto mt-5 max-w-[50ch] text-[17px] leading-relaxed text-[var(--muted)]">
-            Every button below links directly to the latest published installer on GitHub Releases and automatically follows new tags.
+          <p className="text-balance mx-auto mt-4 max-w-[44ch] text-[16px] leading-relaxed text-[var(--muted)] sm:mt-5 sm:text-[17px]">
+            Free installers for macOS, Windows, and Linux. Always the latest version.
           </p>
 
           <div className="mt-8 flex flex-col items-stretch justify-center gap-2.5 sm:mt-10 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5">

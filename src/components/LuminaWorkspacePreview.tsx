@@ -269,14 +269,14 @@ export function LuminaWorkspacePreview({
 
   return (
     <div className="space-y-3">
-      {/* External Controls (compact single-row scroll on mobile) */}
+      {/* External Controls (all 4 controls exact same h-8 height) */}
       <div className="flex items-center justify-between gap-3">
-        <div className="no-scrollbar flex w-full items-center gap-2 overflow-x-auto pb-0.5 sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0">
-          <div className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-[var(--line)] bg-[var(--surface)] p-0.5">
+        <div className="no-scrollbar flex w-full items-center gap-1.5 overflow-x-auto pb-0.5 sm:w-auto sm:flex-wrap sm:gap-2 sm:overflow-visible sm:pb-0">
+          <div className="inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full border border-[var(--line)] bg-[var(--surface)] p-0.5">
             <button
               type="button"
               onClick={() => setModernUi(true)}
-              className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors sm:px-3 ${
+              className={`inline-flex h-full cursor-pointer items-center whitespace-nowrap rounded-full px-2.5 text-[11.5px] font-medium transition-colors ${
                 modernUi
                   ? 'bg-[var(--text)] text-[var(--page)]'
                   : 'text-[var(--muted)] hover:text-[var(--text)]'
@@ -287,7 +287,7 @@ export function LuminaWorkspacePreview({
             <button
               type="button"
               onClick={() => setModernUi(false)}
-              className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors sm:px-3 ${
+              className={`inline-flex h-full cursor-pointer items-center whitespace-nowrap rounded-full px-2.5 text-[11.5px] font-medium transition-colors ${
                 !modernUi
                   ? 'bg-[var(--text)] text-[var(--page)]'
                   : 'text-[var(--muted)] hover:text-[var(--text)]'
@@ -336,9 +336,9 @@ export function LuminaWorkspacePreview({
 
       {/* Real Lumina AppBackdrop Stage wrapping the Desktop Window Frame */}
       <div
-        className="relative overflow-hidden rounded-[16px] border border-[var(--line)] transition-all duration-200"
+        className="relative overflow-hidden rounded-[14px] border border-[var(--line)] transition-all duration-200"
         style={{
-          padding: backdrop.enabled ? `${backdrop.padding}px` : '0px',
+          padding: backdrop.enabled ? `${Math.min(backdrop.padding, 10)}px` : '0px',
           backgroundColor: th.bgActivityBar,
         }}
       >
@@ -409,8 +409,8 @@ export function LuminaWorkspacePreview({
           )}
 
           <div
-            className="flex min-h-[500px]"
-            style={{ padding: modernUi ? '6px' : '0', gap: modernUi ? '6px' : '0' }}
+            className="flex min-h-[380px] sm:min-h-[440px]"
+            style={{ padding: modernUi ? '4px' : '0', gap: modernUi ? '4px' : '0' }}
           >
             {!zenMode && (
               <PreviewSidebar

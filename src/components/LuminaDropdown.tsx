@@ -207,8 +207,8 @@ export function LuminaDropdown<T extends string = string>({
       : size === 'md'
       ? 'h-[42px] sm:h-[36px] px-3 text-sm sm:text-[13px] gap-2'
       : variant === 'inline' || variant === 'ghost'
-      ? 'h-[36px] sm:h-[30px] px-2.5 text-xs gap-1.5'
-      : 'h-[42px] sm:h-[30px] px-3 sm:px-2.5 text-xs gap-1.5';
+      ? 'h-8 px-2.5 text-[11.5px] gap-1.5'
+      : 'h-8 px-2.5 text-[11.5px] gap-1.5';
 
   const variantClass =
     variant === 'ghost'

@@ -50,8 +50,8 @@ export const DEFAULT_APP_BACKDROP: AppBackdropConfig = {
   enabled: true,
   presetId: 'emerald-mist',
   customImage: null,
-  padding: 16,
-  borderRadius: 14,
+  padding: 8,
+  borderRadius: 12,
   blur: 0,
   dim: 12,
 };

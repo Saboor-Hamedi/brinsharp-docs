@@ -3,17 +3,21 @@ import {
   Download,
   LayoutDashboard,
   LogOut,
+  Moon,
   PenSquare,
   Shield,
+  Sun,
   X,
 } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { getInitials } from '../lib/auth';
-import { SafeUser, ViewMode } from '../types/docs';
+import { SafeUser, ThemeMode, ViewMode } from '../types/docs';
 
 interface ProfileDropdownProps {
   user: SafeUser;
   activeView: ViewMode;
+  theme: ThemeMode;
+  onToggleTheme: () => void;
   onNavigate: (view: ViewMode) => void;
   onNewPost: () => void;
   onLogout: () => void;
@@ -22,6 +26,8 @@ interface ProfileDropdownProps {
 export function ProfileDropdown({
   user,
   activeView,
+  theme,
+  onToggleTheme,
   onNavigate,
   onNewPost,
   onLogout,
@@ -153,12 +159,26 @@ export function ProfileDropdown({
                 </>
               )}
 
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => handleSelect(onToggleTheme)}
+                className="lumina-focus-ring flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] font-medium text-[var(--text)] transition-colors hover:bg-[var(--soft)] md:hidden"
+              >
+                {theme === 'dark' ? (
+                  <Sun className="h-3.5 w-3.5 shrink-0 opacity-75" />
+                ) : (
+                  <Moon className="h-3.5 w-3.5 shrink-0 opacity-75" />
+                )}
+                <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+              </button>
+
               {showInstall && (
                 <button
                   type="button"
                   role="menuitem"
                   onClick={handleInstallClick}
-                  className="lumina-focus-ring flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-[var(--text)] transition-colors hover:bg-[var(--soft)]"
+                  className="lumina-focus-ring flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] font-medium text-[var(--text)] transition-colors hover:bg-[var(--soft)]"
                 >
                   <Download className="h-3.5 w-3.5 shrink-0 opacity-75" />
                   <span>Install App</span>
@@ -171,7 +191,7 @@ export function ProfileDropdown({
                 type="button"
                 role="menuitem"
                 onClick={() => handleSelect(onLogout)}
-                className="lumina-focus-ring flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-[var(--muted)] transition-colors hover:bg-rose-500/10 hover:text-rose-500"
+                className="lumina-focus-ring flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] font-medium text-[var(--muted)] transition-colors hover:bg-rose-500/10 hover:text-rose-500"
               >
                 <LogOut className="h-3.5 w-3.5 shrink-0" />
                 <span>Sign out</span>
