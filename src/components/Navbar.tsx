@@ -91,13 +91,13 @@ export const Navbar = memo(function Navbar({
         <button
           type="button"
           onClick={() => handleNav('home')}
-          aria-label="Lumina Home"
-          title="Lumina Home"
+          aria-label="Brinsharp Home"
+          title="Brinsharp Home"
           className="lumina-focus-ring group inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors hover:bg-[var(--soft)]"
         >
           <img
             src={luminaLogo}
-            alt="Lumina"
+            alt="Brinsharp"
             width={28}
             height={28}
             draggable={false}

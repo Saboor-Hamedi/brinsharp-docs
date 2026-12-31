@@ -1,6 +1,6 @@
-# Contributing to Lumina Documentation
+# Contributing to Brinsharp Documentation
 
-Thank you for helping improve the documentation portal for **[Saboor-Hamedi/lumina.git](https://github.com/Saboor-Hamedi/lumina.git)**! Every fix, clearer guide, accessibility improvement, and security check helps users get more out of Lumina.
+Thank you for helping improve the Brinsharp documentation portal (`https://brinsharp.com`, upstream **[Saboor-Hamedi/lumina.git](https://github.com/Saboor-Hamedi/lumina.git)**)! Every fix, clearer guide, accessibility improvement, and security check helps users get more out of Brinsharp.
 
 By participating in this project, you agree to abide by our [Code of Conduct](./CODE_OF_CONDUCT.md).
 

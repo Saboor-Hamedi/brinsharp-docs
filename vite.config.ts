@@ -22,10 +22,10 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'Lumina Documentation',
-          short_name: 'Lumina Docs',
+          name: 'Brinsharp Documentation',
+          short_name: 'Brinsharp Docs',
           description:
-            'Documentation, keyboard reference, and interactive desktop preview for Saboor-Hamedi/lumina.',
+            'Documentation, keyboard reference, and interactive desktop preview for Brinsharp.',
           theme_color: '#0f6e66',
           background_color: '#0e1011',
           display: 'standalone',

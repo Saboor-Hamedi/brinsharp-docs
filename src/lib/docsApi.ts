@@ -631,7 +631,7 @@ export class DocsClient {
       return { ok: false, error: 'Repository URL must start with https:// or http://.' };
     }
     const next: SiteConfig = {
-      siteName: cleanText(config.siteName ?? DEFAULT_SITE_CONFIG.siteName, 60) || 'Lumina Docs',
+      siteName: cleanText(config.siteName ?? DEFAULT_SITE_CONFIG.siteName, 60) || 'Brinsharp Docs',
       tagline: cleanText(config.tagline ?? DEFAULT_SITE_CONFIG.tagline, 280),
       repoUrl: safeRepoUrl.slice(0, 240),
       license: cleanText(config.license ?? DEFAULT_SITE_CONFIG.license, 40) || 'MIT',

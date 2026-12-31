@@ -50,7 +50,7 @@ export function AdminSettingsTab({
     }
     onUpdateConfig({
       ...config,
-      siteName: siteName.trim() || 'Lumina',
+      siteName: siteName.trim() || 'Brinsharp',
       tagline: tagline.trim(),
       repoUrl: safeRepo,
       adminName: adminName.trim() || 'Admin',
@@ -162,7 +162,7 @@ export function AdminSettingsTab({
           <div className="overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--soft)]">
             <img
               src="/og-image.jpg"
-              alt="Lumina Documentation OpenGraph social share card"
+              alt="Brinsharp Documentation OpenGraph social share card"
               className="aspect-[1200/630] w-full object-cover"
               loading="lazy"
             />

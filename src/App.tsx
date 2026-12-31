@@ -233,7 +233,7 @@ export default function App() {
     setView('home');
     pushRoute('home');
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-    notify('Signed out of Lumina.');
+    notify('Signed out of Brinsharp.');
   }, [notify]);
 
   const handleToggleBookmark = useCallback(

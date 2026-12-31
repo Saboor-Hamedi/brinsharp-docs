@@ -126,7 +126,7 @@ export function ExportCenter({
       id: 'zip',
       title: 'Complete ZIP Archive (.zip)',
       description:
-        'Organized category folders containing frontmatter Markdown files, INDEX.md, inventory.csv, and full lumina-docs-backup.json.',
+        'Organized category folders containing frontmatter Markdown files, INDEX.md, inventory.csv, and full brinsharp-docs-backup.json.',
       icon: FileArchive,
       actionLabel: zipLoading ? 'Packaging...' : 'Download ZIP',
       onClick: handleZipDownload,

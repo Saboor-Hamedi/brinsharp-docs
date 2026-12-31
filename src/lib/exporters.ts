@@ -158,7 +158,7 @@ export function exportAllAsJson(
   const bundle = buildExportBundle(posts, categories, siteConfig);
   triggerDownload(
     JSON.stringify(bundle, null, 2),
-    `lumina-docs-backup-${dateStamp()}.json`,
+    `brinsharp-docs-backup-${dateStamp()}.json`,
     'application/json;charset=utf-8'
   );
 }
@@ -221,7 +221,7 @@ function buildCsvString(posts: DocPost[], categories: DocCategory[]): string {
 
 export function exportAllAsCsv(posts: DocPost[], categories: DocCategory[]): void {
   const csv = buildCsvString(posts, categories);
-  triggerDownload(csv, `lumina-docs-inventory-${dateStamp()}.csv`, 'text/csv;charset=utf-8');
+  triggerDownload(csv, `brinsharp-docs-inventory-${dateStamp()}.csv`, 'text/csv;charset=utf-8');
 }
 
 export function exportAllAsMarkdownBundle(
@@ -269,7 +269,7 @@ export function exportAllAsMarkdownBundle(
 
   triggerDownload(
     combined,
-    `lumina-docs-handbook-${dateStamp()}.md`,
+    `brinsharp-docs-handbook-${dateStamp()}.md`,
     'text/markdown;charset=utf-8'
   );
 }
@@ -489,7 +489,7 @@ export function exportAllAsHtmlHandbook(
     theme,
     siteConfig.repoUrl
   );
-  triggerDownload(html, `lumina-docs-handbook-${dateStamp()}.html`, 'text/html;charset=utf-8');
+  triggerDownload(html, `brinsharp-docs-handbook-${dateStamp()}.html`, 'text/html;charset=utf-8');
 }
 
 export async function exportAllAsZip(
@@ -523,11 +523,11 @@ export async function exportAllAsZip(
   }
 
   zip.file('INDEX.md', indexLines.join('\n'));
-  zip.file('lumina-docs-backup.json', JSON.stringify(buildExportBundle(posts, categories, siteConfig), null, 2));
+  zip.file('brinsharp-docs-backup.json', JSON.stringify(buildExportBundle(posts, categories, siteConfig), null, 2));
   zip.file('inventory.csv', buildCsvString(posts, categories));
 
   const blob = await zip.generateAsync({ type: 'blob' });
-  triggerDownload(blob, `lumina-docs-archive-${dateStamp()}.zip`, 'application/zip');
+  triggerDownload(blob, `brinsharp-docs-archive-${dateStamp()}.zip`, 'application/zip');
 }
 
 export interface ValidationResult {

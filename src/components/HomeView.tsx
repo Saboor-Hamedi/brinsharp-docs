@@ -149,7 +149,7 @@ export const HomeView = memo(function HomeView({
               </h1>
 
               <p className="mt-7 max-w-[54ch] text-[clamp(1.05rem,1.45vw,1.22rem)] leading-[1.65] text-[var(--muted)]">
-                Lumina brings CodeMirror 6 notes, infinite .canvas whiteboards, a real ConPTY/PTY terminal, and optional offline AI into one calm desktop window—stored directly on your disk.
+                Brinsharp brings CodeMirror 6 notes, infinite .canvas whiteboards, a real ConPTY/PTY terminal, and optional offline AI into one calm desktop window—stored directly on your disk.
               </p>
 
               <div className="mt-10 flex flex-wrap items-center gap-3.5">
@@ -164,7 +164,7 @@ export const HomeView = memo(function HomeView({
                 </a>
 
                 <a
-                  href="#try-lumina"
+                  href="#try-brinsharp"
                   className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-[var(--line-strong)] bg-[var(--surface)]/85 px-6 py-3 text-[14px] font-medium text-[var(--text)] backdrop-blur-sm transition-colors hover:border-[var(--signal)] hover:text-[var(--signal)]"
                 >
                   <span>Try Live Interface</span>
@@ -238,9 +238,9 @@ export const HomeView = memo(function HomeView({
         </div>
       </section>
 
-      {/* ==================== ACT II: INTERACTIVE LUMINA INTERFACE ==================== */}
+      {/* ==================== ACT II: INTERACTIVE BRINSHARP INTERFACE ==================== */}
       <section
-        id="try-lumina"
+        id="try-brinsharp"
         className="scroll-mt-[72px] border-t border-[var(--line)] bg-[var(--gallery)] py-20 lg:py-28"
       >
         <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12">
@@ -250,7 +250,7 @@ export const HomeView = memo(function HomeView({
                 01 / TRY THE INTERFACE
               </p>
               <h2 className="text-balance mt-3 font-display text-[clamp(2.2rem,4.4vw,3.75rem)] font-bold leading-[1.04] tracking-[-0.035em] text-[var(--text)]">
-                Feel Lumina before you install.
+                Feel Brinsharp before you install.
               </h2>
             </div>
             <p className="max-w-md text-sm leading-relaxed text-[var(--muted)]">
@@ -413,7 +413,7 @@ export const HomeView = memo(function HomeView({
         </div>
       </section>
 
-      {/* ==================== ACT V: ORIGINAL LUMINA MANIFESTO ==================== */}
+      {/* ==================== ACT V: ORIGINAL BRINSHARP MANIFESTO ==================== */}
       <section id="principles" className="scroll-mt-[72px] bg-[var(--page)] py-20 lg:py-32">
         <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12">
           <div>

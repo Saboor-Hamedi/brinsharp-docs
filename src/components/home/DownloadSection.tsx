@@ -122,7 +122,7 @@ export function DownloadSection({
             {releaseDateText ? ` · ${releaseDateText.toUpperCase()}` : ''} · {license}
           </p>
           <h2 className="mt-4 font-display text-[clamp(2.9rem,6.5vw,5.4rem)] font-bold leading-[1.02] tracking-[-0.045em] text-[var(--text)]">
-            Install Lumina.
+            Install Brinsharp.
           </h2>
           <p className="text-balance mx-auto mt-5 max-w-[50ch] text-[17px] leading-relaxed text-[var(--muted)]">
             Every button below links directly to the latest published installer on GitHub Releases and automatically follows new tags.

@@ -60,7 +60,7 @@ export function PreviewTitleBar({
         >
           <img
             src={luminaLogo}
-            alt="Lumina"
+            alt="Brinsharp"
             width={18}
             height={18}
             draggable={false}

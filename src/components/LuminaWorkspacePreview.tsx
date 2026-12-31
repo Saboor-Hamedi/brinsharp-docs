@@ -163,7 +163,7 @@ export function LuminaWorkspacePreview({
 
   const [termInput, setTermInput] = useState('');
   const [termHistory, setTermHistory] = useState<string[]>([
-    `Lumina ConPTY/PTY · ${latestTag} · type "help"`,
+    `Brinsharp ConPTY/PTY · ${latestTag} · type "help"`,
     '$ git branch --show-current',
     'lumina-language',
   ]);
@@ -247,11 +247,11 @@ export function LuminaWorkspacePreview({
       setTermHistory([]);
       return;
     }
-    let out = [`lumina: command "${cmd}" (try "help")`];
-    if (cmd === 'help') out = ['Commands: help, ls, git status, lumina --version, clear'];
-    else if (cmd === 'ls') out = ['Best Structure/  Nuclear Knowledge Graph/  lumina.canvas'];
-    else if (cmd === 'git status') out = ['On branch lumina-language · clean'];
-    else if (cmd === 'lumina --version') out = [`lumina ${latestTag} (tauri 2.0 · 28 locales)`];
+    let out = [`brinsharp: command "${cmd}" (try "help")`];
+    if (cmd === 'help') out = ['Commands: help, ls, git status, brinsharp --version, clear'];
+    else if (cmd === 'ls') out = ['Best Structure/  Nuclear Knowledge Graph/  brinsharp.canvas'];
+    else if (cmd === 'git status') out = ['On branch main · clean'];
+    else if (cmd === 'brinsharp --version' || cmd === 'lumina --version') out = [`brinsharp ${latestTag} (tauri 2.0 · 28 locales)`];
     setTermHistory((prev) => [...prev.slice(-8), `$ ${cmd}`, ...out]);
   };
 
@@ -298,7 +298,7 @@ export function LuminaWorkspacePreview({
           </div>
 
           <LuminaDropdown
-            ariaLabel="Select Lumina studio theme"
+            ariaLabel="Select Brinsharp studio theme"
             value={themeId}
             onChange={(val) => {
               setThemeId(val);

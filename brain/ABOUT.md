@@ -1,10 +1,10 @@
-# About Lumina Documentation
+# About Brinsharp Documentation
 
 ## Mission
 
-The **Lumina Documentation Portal** is the web companion and living manual for **[Lumina](https://github.com/Saboor-Hamedi/lumina.git)** — a calm, local-first desktop thinking environment built around plain-text Markdown files, infinite `.canvas` whiteboards, an integrated native terminal, and optional offline AI workflows.
+The **Brinsharp Documentation Portal** (`https://brinsharp.com`) is the web companion and living manual for **Brinsharp** (upstream desktop source: [`Saboor-Hamedi/lumina.git`](https://github.com/Saboor-Hamedi/lumina.git)) — a calm, local-first desktop thinking environment built around plain-text Markdown files, infinite `.canvas` whiteboards, an integrated native terminal, and optional offline AI workflows.
 
-Our goal is to make every Lumina feature easy to discover, search, try in the browser, and keep permanently up to date with the source repository without duplicating content in code.
+Our goal is to make every Brinsharp feature easy to discover, search, try in the browser, and keep permanently up to date with the source repository without duplicating content in code.
 
 ---
 
@@ -12,7 +12,7 @@ Our goal is to make every Lumina feature easy to discover, search, try in the br
 
 1. **Single Source of Truth** — Documentation is authored once in Markdown inside [`brain/`](https://github.com/Saboor-Hamedi/lumina/tree/master/brain) in `Saboor-Hamedi/lumina.git`, synced live into Cloud Firestore, and served directly from the database. Zero articles are hardcoded in the web bundle.
 2. **Fast & Calm Reading** — Instant client-side trigram search (`Ctrl+K` / `⌘K`), clean typography in light and dark modes, scroll-spy table of contents, reading progress bar, and distraction-free phone layouts.
-3. **Interactive Discovery** — Readers can test Lumina's interface concepts—themes, wallpapers, note covers, local graph preview, and 28-locale RTL layouts—right on the landing page before downloading.
+3. **Interactive Discovery** — Readers can test Brinsharp's interface concepts—themes, wallpapers, note covers, local graph preview, and 28-locale RTL layouts—right on the landing page before downloading.
 4. **Open & Portable** — Built with standard web technologies and equipped with full export tooling (ZIP, JSON, Markdown, self-contained HTML, CSV, and Print/PDF) so your documentation is never locked in.
 5. **Secure by Default** — Role-based access control enforced by strict Cloud Firestore security rules, verified Google Sign-In, PII isolation, sanitized URLs, and immutable admin audit logs.
 
@@ -31,7 +31,8 @@ Our goal is to make every Lumina feature easy to discover, search, try in the br
 
 | Field | Value |
 | --- | --- |
-| Project Name | Lumina Documentation |
+| Project Name | Brinsharp Documentation |
+| Website | [`https://brinsharp.com`](https://brinsharp.com) |
 | Upstream Repo | [`https://github.com/Saboor-Hamedi/lumina.git`](https://github.com/Saboor-Hamedi/lumina.git) |
 | Documentation Source | [`brain/`](https://github.com/Saboor-Hamedi/lumina/tree/master/brain) on `master` branch |
 | Creator & Maintainer | Saboor Hamedi |

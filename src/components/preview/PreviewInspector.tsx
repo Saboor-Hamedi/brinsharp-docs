@@ -301,7 +301,7 @@ export function PreviewInspector({
                 type="text"
                 value={chatInput}
                 onChange={(e) => onChatInputChange(e.target.value)}
-                placeholder="Ask Lumina AI…"
+                placeholder="Ask Brinsharp AI…"
                 className="min-w-0 flex-1 bg-transparent text-[11px] focus:outline-none"
                 style={{ color: th.textMain }}
               />

@@ -1,4 +1,4 @@
-# Lumina Documentation Portal
+# Brinsharp Documentation Portal
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../LICENSE)
 [![Repository](https://img.shields.io/badge/GitHub-Saboor--Hamedi%2Flumina-181717?logo=github)](https://github.com/Saboor-Hamedi/lumina)
@@ -6,7 +6,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=fff)](https://www.typescriptlang.org)
 [![Firebase](https://img.shields.io/badge/Firebase-Auth%20%26%20Firestore-FFCA28?logo=firebase&logoColor=000)](https://firebase.google.com)
 
-Official web documentation portal, keyboard shortcut reference, interactive interface preview, and admin CMS for **[Lumina](https://github.com/Saboor-Hamedi/lumina.git)** — a local-first desktop thinking environment uniting plain-text Markdown notes, spatial `.canvas` whiteboards, an integrated ConPTY/PTY terminal, and optional offline AI workflows.
+Official web documentation portal (`https://brinsharp.com`), keyboard shortcut reference, interactive interface preview, and admin CMS for **Brinsharp** (upstream desktop source: [`Saboor-Hamedi/lumina.git`](https://github.com/Saboor-Hamedi/lumina.git)) — a local-first desktop thinking environment uniting plain-text Markdown notes, spatial `.canvas` whiteboards, an integrated ConPTY/PTY terminal, and optional offline AI workflows.
 
 > **Zero hardcoded docs:** All documentation guides and categories are fetched live from [`brain/`](https://github.com/Saboor-Hamedi/lumina/tree/master/brain) in `Saboor-Hamedi/lumina.git` and stored directly in Cloud Firestore.
 
@@ -33,7 +33,7 @@ Official web documentation portal, keyboard shortcut reference, interactive inte
 
 - **Database-Driven Documentation Reader** — Reads published Markdown guides and categories exclusively from Cloud Firestore, with fast local TTL caching, instant trigram search (`Ctrl+K` / `⌘K`), table of contents scroll spy, reading progress indicator, bookmarks, and per-user helpfulness voting.
 - **Live GitHub `brain/` Sync** — One-click **Sync GitHub** action in the Admin Console fetches all live Markdown files directly from `https://github.com/Saboor-Hamedi/lumina/tree/master/brain`, parses frontmatter/titles/excerpts, rewrites relative `.md` links into portal routes (`/docs/<slug>`), upserts into Firestore, and automatically deletes stale docs and unused categories.
-- **Interactive Lumina Preview** — Explore studio themes (14 dark + 4 light), bundled wallpapers/backdrops, note covers, local graph, and 28-locale RTL switching directly in the browser.
+- **Interactive Brinsharp Preview** — Explore studio themes (14 dark + 4 light), bundled wallpapers/backdrops, note covers, local graph, and 28-locale RTL switching directly in the browser.
 - **Keyboard Shortcuts & CLI Reference** — Platform-aware Windows/Linux and macOS shortcut tables with filtering and one-click copy for npm scripts.
 - **Role-Based Admin Console** — Fully responsive mobile-first dashboard for managing posts (create, edit, duplicate, archive, publish), Markdown revision history, user roles, immutable activity logs, site settings, and multi-format exports (ZIP, JSON, Markdown, HTML, CSV, Print/PDF).
 - **Minimal Google Sign-In** — Clean, friction-free Google authentication with session reuse and explicit account switching.
@@ -202,7 +202,7 @@ Security rules live in [`firestore.rules`](../firestore.rules) and mirror the sc
 
 ## Related Documentation
 
-- [About Lumina Documentation](./ABOUT.md)
+- [About Brinsharp Documentation](./ABOUT.md)
 - [Contributing Guide](./CONTRIBUTING.md)
 - [Repository Tags, Topics & About Metadata](./TAGS.md)
 - [Security Specification](./security_spec.md)

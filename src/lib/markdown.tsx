@@ -426,7 +426,7 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({
       i++;
     }
     blocks.push(
-      <p key={`p-${i}`} className="my-4 text-[15.5px] leading-[1.72] text-[var(--muted)]">
+      <p key={`p-${i}`} className="my-4 text-[15.5px] leading-[1.72] text-[var(--muted)] text-justify">
         {renderInline(paraLines.join(' '), `p-${i}`)}
       </p>
     );

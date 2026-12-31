@@ -26,7 +26,7 @@ export const Footer = memo(function Footer({
         <div className="flex items-center gap-2.5 text-[var(--subtle)]">
           <img
             src={luminaLogo}
-            alt="Lumina"
+            alt="Brinsharp"
             width={18}
             height={18}
             draggable={false}

@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Lumina Documentation",
-  "short_name": "Lumina Docs",
-  "description": "Documentation, keyboard reference, and interactive desktop preview for Saboor-Hamedi/lumina.",
+  "name": "Brinsharp Documentation",
+  "short_name": "Brinsharp Docs",
+  "description": "Documentation, keyboard reference, and interactive desktop preview for Brinsharp.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

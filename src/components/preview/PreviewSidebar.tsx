@@ -88,7 +88,7 @@ export function PreviewSidebar({
     {
       id: 'ai',
       icon: MessageSquare,
-      label: 'Lumina AI',
+      label: 'Brinsharp AI',
       active: rightOpen && inspectorTab === 'ai',
       onClick: () => onOpenInspectorTab('ai'),
     },

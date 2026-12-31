@@ -31,7 +31,7 @@ export function logClientError(scope: string, error: unknown, code?: string): vo
   }
 
   if (import.meta.env.DEV) {
-    console.warn(`[Lumina:${record.scope}]`, record.message);
+    console.warn(`[Brinsharp:${record.scope}]`, record.message);
   }
 }
 

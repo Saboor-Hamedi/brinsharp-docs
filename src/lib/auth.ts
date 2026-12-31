@@ -187,7 +187,7 @@ export class AuthClient {
           email: fbUser.email.slice(0, 254),
           role: 'Documentation Reader',
           accessRole: 'member' as const,
-          bio: 'Building calm, local-first docs inside Lumina.',
+          bio: 'Building calm, local-first docs inside Brinsharp.',
           accentColor: AVATAR_ACCENTS[0].value,
           bookmarks: loadGuestBookmarks().slice(0, 200),
           createdAt: serverTimestamp(),

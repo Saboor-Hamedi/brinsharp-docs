@@ -1,4 +1,4 @@
-# Security Specification — Lumina Documentation (Firestore)
+# Security Specification — Brinsharp Documentation (Firestore)
 
 ## 1. Data Invariants
 1. **Default Deny**: All unmatched paths deny read and write access.

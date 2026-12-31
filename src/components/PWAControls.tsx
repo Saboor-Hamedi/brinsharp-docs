@@ -14,7 +14,7 @@ export function PWAInstallButton() {
       <button
         type="button"
         onClick={install}
-        title="Install Lumina Docs for offline access"
+        title="Install Brinsharp Docs for offline access"
         className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 text-[12px] font-medium text-[var(--text)] transition-colors hover:border-[var(--signal)] hover:text-[var(--signal)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--signal)]"
       >
         <Download className="h-3.5 w-3.5" />

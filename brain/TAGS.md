@@ -9,9 +9,9 @@ Ready-to-use metadata, topics, and tagging conventions for **[`Saboor-Hamedi/lum
 Copy these directly into **GitHub → Settings / About (gear icon)**:
 
 - **Description:**
-  > Official documentation portal, interactive preview, shortcut reference, and Firestore-backed CMS for Lumina — a local-first desktop workspace with Markdown notes, spatial .canvas whiteboards, integrated terminal, and offline AI.
+  > Official documentation portal, interactive preview, shortcut reference, and Firestore-backed CMS for Brinsharp (brinsharp.com) — a local-first desktop workspace with Markdown notes, spatial .canvas whiteboards, integrated terminal, and offline AI.
 - **Website:**
-  > Your deployed portal URL (from `APP_URL`)
+  > `https://brinsharp.com`
 - **Repository Clone URL:**
   > `https://github.com/Saboor-Hamedi/lumina.git`
 - **Documentation Source Path:**
@@ -26,7 +26,7 @@ Copy these directly into **GitHub → Settings / About (gear icon)**:
 Add these lowercase hyphenated topics on GitHub for maximum discoverability:
 
 ### Core Product
-- `lumina`
+- `brinsharp`
 - `local-first`
 - `markdown`
 - `knowledge-base`
@@ -56,7 +56,7 @@ Add these lowercase hyphenated topics on GitHub for maximum discoverability:
 
 **One-line copy-paste (comma-separated):**
 ```text
-lumina, local-first, markdown, documentation, docs-portal, knowledge-base, pkm, note-taking, second-brain, canvas, knowledge-graph, rtl, multilingual, react, typescript, vite, tailwindcss, express, firebase, firestore, pwa, seo, open-source
+brinsharp, local-first, markdown, documentation, docs-portal, knowledge-base, pkm, note-taking, second-brain, canvas, knowledge-graph, rtl, multilingual, react, typescript, vite, tailwindcss, express, firebase, firestore, pwa, seo, open-source
 ```
 
 ---

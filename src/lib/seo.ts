@@ -1,9 +1,9 @@
 import type { DocCategory, DocPost, SiteConfig, ViewMode } from '../types/docs';
 
-export const DEFAULT_SEO_TITLE = 'Lumina Documentation – Local-First Workspace Docs';
+export const DEFAULT_SEO_TITLE = 'Brinsharp Documentation – Local-First Workspace Docs';
 export const DEFAULT_SEO_DESCRIPTION =
-  'Explore Lumina docs, keyboard shortcuts, and an interactive preview of the local-first Tauri 2.0 & Rust workspace with 28 languages and RTL.';
-export const DEFAULT_SITE_URL = 'https://github.com/Saboor-Hamedi/lumina';
+  'Explore Brinsharp docs, keyboard shortcuts, and an interactive preview of the local-first Tauri 2.0 & Rust workspace with 28 languages and RTL.';
+export const DEFAULT_SITE_URL = 'https://brinsharp.com';
 export const OG_IMAGE_PATH = '/og-image.jpg';
 
 export interface RouteSeoMeta {
@@ -54,7 +54,7 @@ export function resolveRouteSeo(input: {
   categories?: DocCategory[];
   config?: SiteConfig;
 }): RouteSeoMeta {
-  const siteName = input.config?.siteName?.trim() || 'Lumina';
+  const siteName = input.config?.siteName?.trim() || 'Brinsharp';
   const baseTitle = `${siteName} Documentation – Local-First Workspace Docs`;
 
   if (input.view === 'auth' || input.view === 'dashboard' || input.view === 'admin') {
@@ -79,7 +79,7 @@ export function resolveRouteSeo(input: {
       view: 'shortcuts',
       title: `Keyboard Shortcuts – ${siteName} Docs`,
       description:
-        'Complete reference of keyboard shortcuts for Lumina editor splits, command palette, integrated terminal, spatial canvas, and fast navigation.',
+        'Complete reference of keyboard shortcuts for Brinsharp editor splits, command palette, integrated terminal, spatial canvas, and fast navigation.',
       canonicalPath: '/shortcuts',
       ogType: 'website',
       robots: 'index, follow',
@@ -117,7 +117,7 @@ export function resolveRouteSeo(input: {
       view: 'docs',
       title: `Documentation Guides – ${siteName} Docs`,
       description:
-        'Browse step-by-step Lumina guides covering installation, Tauri 2.0 architecture, Markdown splits, spatial canvas, terminal, AI diffs, and RTL.',
+        'Browse step-by-step Brinsharp guides covering installation, Tauri 2.0 architecture, Markdown splits, spatial canvas, terminal, AI diffs, and RTL.',
       canonicalPath: '/docs',
       ogType: 'website',
       robots: 'index, follow',

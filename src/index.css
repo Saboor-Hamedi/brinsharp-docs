@@ -354,3 +354,13 @@ html.theme-transitioning *::after {
     break-after: avoid;
   }
 }
+.docs-prose {
+  text-align: left;
+}
+
+.docs-prose p,
+.docs-prose li {
+  text-align: justify;
+  hyphens: auto;
+  text-wrap: pretty;
+}

@@ -69,7 +69,7 @@ const STAGE_CONTENT: Record<
       {
         k: '03 / SPLIT WORKFLOWS',
         t: 'Side-by-side writing and thinking',
-        d: 'Pair a diagram, a CodeMirror 6 editor, Lumina AI, and the embedded browser across resizable columns.',
+        d: 'Pair a diagram, a CodeMirror 6 editor, Brinsharp AI, and the embedded browser across resizable columns.',
       },
     ],
   },
@@ -87,7 +87,7 @@ const STAGE_CONTENT: Record<
       {
         k: '01 / REAL PSEUDOTERMINAL',
         t: 'Shells survive Zen Mode',
-        d: 'Run Git Bash, PowerShell, Zsh, vim, ssh, or Python inside Lumina—active jobs keep running when you hide chrome.',
+        d: 'Run Git Bash, PowerShell, Zsh, vim, ssh, or Python inside Brinsharp—active jobs keep running when you hide chrome.',
       },
       {
         k: '02 / HUMAN-IN-THE-LOOP AI',

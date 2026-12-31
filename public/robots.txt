@@ -8,3 +8,5 @@ Disallow: /dashboard
 Disallow: /auth
 Disallow: /login
 Disallow: /api/
+
+Sitemap: https://brinsharp.com/sitemap.xml

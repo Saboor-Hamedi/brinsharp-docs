@@ -107,7 +107,7 @@ export function DocFeedbackWidget({
           {userVote !== undefined
             ? submittedWithNote
               ? 'Thank you — we saved your suggestion for review.'
-              : 'Thank you — your feedback helps improve Lumina docs.'
+              : 'Thank you — your feedback helps improve Brinsharp docs.'
             : 'Was this page helpful?'}
         </span>
         <div className="flex items-center gap-2">

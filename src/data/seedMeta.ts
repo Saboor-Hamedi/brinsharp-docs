@@ -1,7 +1,7 @@
 import { ShortcutItem, SiteConfig } from '../types/docs';
 
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
-  siteName: 'Lumina',
+  siteName: 'Brinsharp',
   tagline:
     'A local-first desktop thinking environment uniting plain-text Markdown notes, spatial whiteboards, an integrated terminal, and offline-capable AI workflows.',
   repoUrl: 'https://github.com/Saboor-Hamedi/lumina',
@@ -49,7 +49,7 @@ export const LUMINA_SHORTCUTS: ShortcutItem[] = [
     id: 'sc-portal-search',
     category: 'Documentation Portal',
     action: 'Search Documentation',
-    description: 'Open instant search across all Lumina docs posts, tags, and quick actions.',
+    description: 'Open instant search across all Brinsharp docs posts, tags, and quick actions.',
     winKeys: ['Ctrl', 'K'],
     macKeys: ['⌘', 'K'],
   },
