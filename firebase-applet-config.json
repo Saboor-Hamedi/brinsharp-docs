@@ -1,12 +1,12 @@
 {
-  "projectId": "kinetic-jigsaw-f61wv",
-  "appId": "1:959669502851:web:ff96f229a5414c4d85acb6",
-  "apiKey": "AIzaSyDTHf21Nn3Y7tAqT7DYUuFYVrH01bhvqT8",
-  "authDomain": "kinetic-jigsaw-f61wv.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-luminadocumentat-66109418-984b-4c46-a7e1-e46878118c8a",
-  "storageBucket": "kinetic-jigsaw-f61wv.firebasestorage.app",
-  "messagingSenderId": "959669502851",
-  "measurementId": "",
-  "oAuthClientId": "959669502851-j1nujglgkno9ir1b97r7nujh2n6tom1f.apps.googleusercontent.com",
+  "projectId": "brinsharp-58987",
+  "appId": "1:1043088939879:web:a8654ed763e5ca65906dc2",
+  "apiKey": "AIzaSyAXVtY3WNScXc5SXXj0B1-g_t_8GsU_-MQ",
+  "authDomain": "brinsharp-58987.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "brinsharp-58987.firebasestorage.app",
+  "messagingSenderId": "1043088939879",
+  "measurementId": "G-CFZQSCTRT0",
+  "oAuthClientId": "",
   "recaptchaSiteKey": ""
 }
