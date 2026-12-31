@@ -17,16 +17,24 @@ import { DEFAULT_SITE_CONFIG } from '../data/seedMeta';
 import type {
   DocCategory,
   DocFeedback,
+  DocFeedbackSuggestion,
   DocPost,
   DocRevision,
   DocStatus,
   DocsPayload,
+  FeedbackSuggestionStatus,
   SearchResponse,
   SiteConfig,
 } from '../types/docs';
 import { authClient } from './auth';
 import { invalidateDocsCache, readDocsCache, writeDocsCache } from './docsCache';
-import { fetchUserFeedbackVote, writeAtomicFeedbackVote } from './docsFeedback';
+import {
+  deleteFeedbackSuggestion,
+  fetchUserFeedbackVote,
+  listFeedbackSuggestions,
+  updateFeedbackSuggestionStatus,
+  writeAtomicFeedbackVote,
+} from './docsFeedback';
 import { writeStarterCatalog, type GitHubBrainSyncResult } from './docsSeed';
 import {
   MAX_CONTENT_LEN,
@@ -263,9 +271,35 @@ export class DocsClient {
 
   public async submitFeedback(
     postId: string,
-    helpful: boolean
-  ): Promise<DocsApiResult<{ feedback: DocFeedback; alreadyVoted?: boolean }>> {
-    return writeAtomicFeedbackVote(postId, helpful);
+    helpful: boolean,
+    options?: {
+      suggestion?: string;
+      post?: Pick<DocPost, 'id' | 'title' | 'slug' | 'categoryId'>;
+    }
+  ): Promise<DocsApiResult<{ feedback: DocFeedback; alreadyVoted?: boolean; suggestionSaved?: boolean }>> {
+    return writeAtomicFeedbackVote(postId, helpful, {
+      suggestion: options?.suggestion,
+      post: options?.post,
+      authorName: authClient.getUser()?.name,
+    });
+  }
+
+  public async listFeedbackSuggestions(): Promise<DocsApiResult<{ suggestions: DocFeedbackSuggestion[] }>> {
+    if (!authClient.isAdmin()) return { ok: false, error: 'Administrator privileges required.' };
+    return listFeedbackSuggestions();
+  }
+
+  public async updateFeedbackSuggestionStatus(
+    id: string,
+    status: FeedbackSuggestionStatus
+  ): Promise<DocsApiResult<void>> {
+    if (!authClient.isAdmin()) return { ok: false, error: 'Administrator privileges required.' };
+    return updateFeedbackSuggestionStatus(id, status);
+  }
+
+  public async deleteFeedbackSuggestion(id: string): Promise<DocsApiResult<void>> {
+    if (!authClient.isAdmin()) return { ok: false, error: 'Administrator privileges required.' };
+    return deleteFeedbackSuggestion(id);
   }
 
   async #writeRevision(post: DocPost, note: string): Promise<void> {

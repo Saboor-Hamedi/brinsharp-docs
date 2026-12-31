@@ -164,6 +164,27 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    function isValidFeedbackSuggestion(data) {
+      return data.keys().hasAll([
+        'id', 'postId', 'postTitle', 'postSlug', 'categoryId',
+        'authorUid', 'authorName', 'suggestion', 'status', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'postId', 'postTitle', 'postSlug', 'categoryId',
+        'authorUid', 'authorName', 'suggestion', 'status', 'createdAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.postId) &&
+      data.postTitle is string && data.postTitle.size() >= 1 && data.postTitle.size() <= 140 &&
+      data.postSlug is string && data.postSlug.size() >= 1 && data.postSlug.size() <= 96 && data.postSlug.matches('^[a-z0-9-]+$') &&
+      isValidId(data.categoryId) && data.categoryId.size() <= 64 &&
+      isValidId(data.authorUid) &&
+      data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+      data.suggestion is string && data.suggestion.size() >= 3 && data.suggestion.size() <= 1000 &&
+      data.status in ['open', 'resolved', 'dismissed'] &&
+      data.createdAt is timestamp;
+    }
+
     function isValidSiteConfig(data) {
       return data.keys().hasAll([
         'siteName', 'tagline', 'repoUrl', 'license',
@@ -383,6 +404,33 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if isValidId(postId) && isValidId(voteUid) && isAdmin();
       }
+    }
+
+    // ── /feedbackSuggestions/{suggestionId} (Verified Create, Admin List/Triage) ──
+    match /feedbackSuggestions/{suggestionId} {
+      allow get: if isValidId(suggestionId) && (isAdmin() || isOwner(existing().authorUid));
+      allow list: if isAdmin();
+
+      allow create: if isValidId(suggestionId) &&
+        isVerified() &&
+        isValidFeedbackSuggestion(incoming()) &&
+        incoming().id == suggestionId &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().status == 'open' &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/docPosts/$(incoming().postId)) &&
+        get(/databases/$(database)/documents/docPosts/$(incoming().postId)).data.status == 'published';
+
+      allow update: if isValidId(suggestionId) &&
+        isAdmin() &&
+        isValidFeedbackSuggestion(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().postId == existing().postId &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+
+      allow delete: if isValidId(suggestionId) && isAdmin();
     }
 
     // ── /siteConfig/{configId} ─────────────────────────────────────────

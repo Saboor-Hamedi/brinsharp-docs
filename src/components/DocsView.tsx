@@ -9,10 +9,9 @@ import {
   Link2,
   List,
   Search,
-  ThumbsDown,
-  ThumbsUp,
   X,
 } from 'lucide-react';
+import { DocFeedbackWidget } from './docs/DocFeedbackWidget';
 import { docsClient } from '../lib/docsApi';
 import {
   computeReadTime,
@@ -34,11 +33,13 @@ interface DocsViewProps {
   config: SiteConfig;
   theme: ThemeMode;
   isAdmin: boolean;
+  isAuthenticated: boolean;
   bookmarks: string[];
   onToggleBookmark: (postId: string) => void;
   onSelectPost: (postId: string) => void;
   onEditPost: (post: DocPost) => void;
   onFeedbackUpdated: (postId: string, feedback: DocFeedback) => void;
+  onRequireSignIn: () => void;
   onNotify: (msg: string) => void;
 }
 
@@ -50,11 +51,13 @@ export const DocsView = memo(function DocsView({
   config,
   theme,
   isAdmin,
+  isAuthenticated,
   bookmarks,
   onToggleBookmark,
   onSelectPost,
   onEditPost,
   onFeedbackUpdated,
+  onRequireSignIn,
   onNotify,
 }: DocsViewProps) {
   const [sidebarFilter, setSidebarFilter] = useState('');
@@ -63,7 +66,6 @@ export const DocsView = memo(function DocsView({
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [votedIds, setVotedIds] = useState<Record<string, boolean>>({});
-  const [voting, setVoting] = useState(false);
   const progressBarRef = useRef<HTMLDivElement>(null);
   const exportMenuRef = useRef<HTMLDivElement>(null);
 
@@ -232,18 +234,9 @@ export const DocsView = memo(function DocsView({
     }
   };
 
-  const handleFeedback = async (helpful: boolean) => {
-    if (!activePost || voting || votedIds[activePost.id] !== undefined) return;
-    setVoting(true);
-    const res = await docsClient.submitFeedback(activePost.id, helpful);
-    setVoting(false);
-    if (res.ok && res.data?.feedback) {
-      onFeedbackUpdated(activePost.id, res.data.feedback);
-      setVotedIds((prev) => ({ ...prev, [activePost.id]: helpful }));
-      onNotify(res.data.alreadyVoted ? 'You already voted on this article.' : 'Thanks for your feedback!');
-    } else if (res.error) {
-      onNotify(res.error);
-    }
+  const handleVoted = (postId: string, helpful: boolean, feedback: DocFeedback) => {
+    onFeedbackUpdated(postId, feedback);
+    setVotedIds((prev) => ({ ...prev, [postId]: helpful }));
   };
 
   const renderNavList = () => (
@@ -505,51 +498,15 @@ export const DocsView = memo(function DocsView({
           )}
 
           {activePost.status === 'published' && (
-            <div className="no-print mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3">
-              <span className="text-xs font-medium text-[var(--muted)]">
-                {userVote !== undefined
-                  ? 'Thank you — your feedback helps improve Lumina docs.'
-                  : 'Was this page helpful?'}
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={voting || userVote !== undefined}
-                  onClick={() => void handleFeedback(true)}
-                  className={`lumina-focus-ring inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-                    userVote === true
-                      ? 'border-[var(--signal)]/40 bg-[var(--signal-soft)] text-[var(--signal)]'
-                      : 'border-[var(--line)] bg-[var(--soft)] text-[var(--muted)] hover:border-[var(--signal)]/40 hover:text-[var(--text)] disabled:opacity-60'
-                  }`}
-                >
-                  <ThumbsUp className="h-3.5 w-3.5" />
-                  <span>Yes</span>
-                  {counts.helpful > 0 && (
-                    <span className="tabular-nums font-mono text-[10px] opacity-75">
-                      {counts.helpful}
-                    </span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  disabled={voting || userVote !== undefined}
-                  onClick={() => void handleFeedback(false)}
-                  className={`lumina-focus-ring inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-                    userVote === false
-                      ? 'border-rose-500/40 bg-rose-500/10 text-rose-400'
-                      : 'border-[var(--line)] bg-[var(--soft)] text-[var(--muted)] hover:border-rose-400/40 hover:text-[var(--text)] disabled:opacity-60'
-                  }`}
-                >
-                  <ThumbsDown className="h-3.5 w-3.5" />
-                  <span>No</span>
-                  {counts.notHelpful > 0 && (
-                    <span className="tabular-nums font-mono text-[10px] opacity-75">
-                      {counts.notHelpful}
-                    </span>
-                  )}
-                </button>
-              </div>
-            </div>
+            <DocFeedbackWidget
+              post={activePost}
+              counts={counts}
+              userVote={userVote}
+              isAuthenticated={isAuthenticated}
+              onVoted={handleVoted}
+              onRequireSignIn={onRequireSignIn}
+              onNotify={onNotify}
+            />
           )}
 
           {/* Previous / Next Navigation */}

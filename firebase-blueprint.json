@@ -108,6 +108,24 @@
       },
       "required": ["uid", "postId", "helpful", "createdAt"]
     },
+    "FeedbackSuggestion": {
+      "title": "FeedbackSuggestion",
+      "description": "Verified reader improvement suggestion submitted when disliking a published documentation article. Admin-only list access.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "postId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "postTitle": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "postSlug": { "type": "string", "minLength": 1, "maxLength": 96, "pattern": "^[a-z0-9-]+$" },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "suggestion": { "type": "string", "minLength": 3, "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["open", "resolved", "dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "postId", "postTitle", "postSlug", "categoryId", "authorUid", "authorName", "suggestion", "status", "createdAt"]
+    },
     "SiteConfig": {
       "title": "SiteConfig",
       "description": "Public documentation portal metadata and default export preferences.",
@@ -167,6 +185,10 @@
     "/docFeedback/{postId}/votes/{uid}": {
       "schema": { "$ref": "#/entities/DocFeedbackVote" },
       "description": "Immutable per-user vote record preventing repeat votes."
+    },
+    "/feedbackSuggestions/{suggestionId}": {
+      "schema": { "$ref": "#/entities/FeedbackSuggestion" },
+      "description": "Improvement suggestions attached to dislike feedback (verified create, admin list/manage)."
     },
     "/siteConfig/{configId}": {
       "schema": { "$ref": "#/entities/SiteConfig" },

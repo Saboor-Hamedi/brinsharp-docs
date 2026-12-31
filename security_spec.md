@@ -9,6 +9,7 @@
 6. **Temporal Integrity**: `createdAt`, `updatedAt`, `lastLoginAt`, `savedAt`, and `timestamp` MUST equal `request.time` on write and remain immutable where declared.
 7. **ID & Size Hardening**: Every document ID matches `^[a-zA-Z0-9_\-]+$` and `<= 128` chars; every string and array enforces explicit upper bounds matching `firebase-blueprint.json`.
 8. **Feedback Integrity**: `/docFeedback/{postId}` accepts increments of `+1` on either `helpful` or `notHelpful` (never decrements or arbitrary jumps) and requires the referenced `/docPosts/{postId}` to exist with `status == 'published'`.
+9. **Dislike Suggestions Privacy**: `/feedbackSuggestions/{suggestionId}` accepts `create` only from verified users (`authorUid == request.auth.uid`, `status == 'open'`, `suggestion` 3–1000 chars) on published docs. Listing, status triage (`open`/`resolved`/`dismissed`), and deletion are strictly restricted to admins.
 
 ## 2. Adversarial "Dirty Dozen" Payloads (All MUST Return `PERMISSION_DENIED`)
 1. **Self-Admin Escalation**: `POST /users/{uid}` with `{ accessRole: "admin", ... }`

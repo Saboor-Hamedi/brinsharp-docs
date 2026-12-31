@@ -4,7 +4,7 @@ export type ViewMode = 'home' | 'docs' | 'shortcuts' | 'admin' | 'auth' | 'dashb
 
 export type AuthMode = 'login' | 'register';
 
-export type AdminTab = 'posts' | 'users' | 'audit' | 'export' | 'settings';
+export type AdminTab = 'posts' | 'feedback' | 'users' | 'audit' | 'export' | 'settings';
 
 export type ThemeMode = 'light' | 'dark';
 
@@ -104,6 +104,21 @@ export interface DocRevision {
 export interface DocFeedback {
   helpful: number;
   notHelpful: number;
+}
+
+export type FeedbackSuggestionStatus = 'open' | 'resolved' | 'dismissed';
+
+export interface DocFeedbackSuggestion {
+  id: string;
+  postId: string;
+  postTitle: string;
+  postSlug: string;
+  categoryId: string;
+  authorUid: string;
+  authorName: string;
+  suggestion: string;
+  status: FeedbackSuggestionStatus;
+  createdAt: string;
 }
 
 export interface DocsPayload {

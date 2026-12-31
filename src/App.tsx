@@ -554,11 +554,13 @@ export default function App() {
                   config={config}
                   theme={theme}
                   isAdmin={isAdmin}
+                  isAuthenticated={isAuthenticated}
                   bookmarks={bookmarks}
                   onToggleBookmark={handleToggleBookmark}
                   onSelectPost={handleSelectPost}
                   onEditPost={handleEditPost}
                   onFeedbackUpdated={handleFeedbackUpdated}
+                  onRequireSignIn={handleOpenLogin}
                   onNotify={notify}
                 />
               )}

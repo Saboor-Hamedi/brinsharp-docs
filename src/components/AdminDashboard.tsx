@@ -13,6 +13,7 @@ import {
 import { ConfirmDialog } from './ConfirmDialog';
 import { ExportCenter } from './ExportCenter';
 import { AdminAuditTab } from './admin/AdminAuditTab';
+import { AdminFeedbackTab } from './admin/AdminFeedbackTab';
 import { AdminPostsTab } from './admin/AdminPostsTab';
 import { AdminSettingsTab } from './admin/AdminSettingsTab';
 import { AdminUsersTab } from './admin/AdminUsersTab';
@@ -50,6 +51,7 @@ interface AdminDashboardProps {
 
 const ADMIN_TABS: { id: AdminTab; label: string }[] = [
   { id: 'posts', label: 'Posts' },
+  { id: 'feedback', label: 'Feedback' },
   { id: 'users', label: 'Users & Access' },
   { id: 'audit', label: 'Activity' },
   { id: 'export', label: 'Export & Backup' },
@@ -130,6 +132,8 @@ export const AdminDashboard = memo(function AdminDashboard({
   const tabLabel =
     activeTab === 'posts'
       ? 'Posts Management'
+      : activeTab === 'feedback'
+      ? 'Feedback Analytics'
       : activeTab === 'users'
       ? 'Users & Access'
       : activeTab === 'audit'
@@ -236,6 +240,17 @@ export const AdminDashboard = memo(function AdminDashboard({
             onStatusChange={onStatusChange}
             onToggleFeatured={onToggleFeatured}
             onViewPost={onViewPost}
+            onNotify={onNotify}
+          />
+        )}
+
+        {activeTab === 'feedback' && (
+          <AdminFeedbackTab
+            posts={posts}
+            categories={categories}
+            feedbackMap={feedbackMap}
+            onViewPost={onViewPost}
+            onEditPost={onEditPost}
             onNotify={onNotify}
           />
         )}
