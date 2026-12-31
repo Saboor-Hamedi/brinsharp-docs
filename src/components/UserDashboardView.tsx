@@ -114,81 +114,100 @@ export const UserDashboardView = memo(function UserDashboardView({
   };
 
   return (
-    <div className="lumina-view-enter mx-auto max-w-[1360px] px-4 py-8 sm:px-8 lg:px-12 lg:py-12">
-      {/* Unified Header */}
-      <div className="soothing-card flex flex-col gap-5 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7">
-        <div className="flex min-w-0 items-center gap-4">
+    <div className="lumina-view-enter mx-auto max-w-[1360px] px-4 py-5 pb-12 sm:px-8 sm:py-8 lg:px-12 lg:py-10">
+      {/* Compact Profile Header */}
+      <div className="flex items-center justify-between gap-3 border-b border-[var(--line)] pb-4 sm:gap-5 sm:pb-5">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-3.5">
           <div
-            className="grid h-13 w-13 shrink-0 place-items-center rounded-2xl font-display text-base font-bold text-[#10141c] shadow-sm sm:h-14 sm:w-14 sm:text-lg"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl font-display text-sm font-bold text-[#10141c] sm:h-11 sm:w-11 sm:text-base"
             style={{ backgroundColor: user.accentColor }}
           >
             {getInitials(user.name)}
           </div>
           <div className="min-w-0">
-            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--signal)]">
-              <Shield className="h-3.5 w-3.5" />
-              <span>{isAdmin ? 'Administrator' : 'Member account'}</span>
-              <span aria-hidden="true" className="text-[var(--subtle)]">·</span>
-              <span className="font-normal text-[var(--subtle)]">Google Sign-In</span>
-            </p>
-            <h1 className="truncate font-display text-xl font-bold tracking-tight text-[var(--text)] sm:text-2xl">
-              Welcome back, {user.name}
-            </h1>
-            <p className="truncate text-xs text-[var(--muted)] sm:text-sm">{user.email}</p>
+            <div className="flex items-center gap-2">
+              <h1 className="truncate font-display text-base font-semibold tracking-tight text-[var(--text)] sm:text-xl">
+                {user.name}
+              </h1>
+              {isAdmin && (
+                <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-[var(--signal)]">
+                  <Shield className="h-3 w-3" />
+                  <span className="hidden sm:inline">Admin</span>
+                </span>
+              )}
+            </div>
+            <p className="truncate text-xs text-[var(--subtle)]">{user.email}</p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {isAdmin && (
             <button
               type="button"
               onClick={onNewPost}
-              className="lumina-focus-ring inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--signal)] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--signal-hot)]"
+              aria-label="New guide"
+              className="lumina-focus-ring inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[var(--signal)] px-2.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--signal-hot)] sm:h-9 sm:px-3.5"
             >
               <FilePlus2 className="h-3.5 w-3.5" />
-              <span>New Guide</span>
+              <span className="sm:hidden">New</span>
+              <span className="hidden sm:inline">New Guide</span>
             </button>
           )}
           <button
             type="button"
             onClick={onLogout}
-            className="lumina-focus-ring inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--line)] bg-[var(--soft)] px-4 py-2 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:text-[var(--text)]"
+            aria-label="Sign out"
+            title="Sign out"
+            className="lumina-focus-ring inline-flex h-8 w-8 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--soft)] hover:text-[var(--text)] sm:h-9 sm:w-auto sm:px-3"
           >
             <LogOut className="h-3.5 w-3.5" />
-            <span>Sign Out</span>
+            <span className="hidden sm:inline">Sign Out</span>
           </button>
         </div>
       </div>
 
-      {/* Hairline KPI Ribbon (cleaner than 4 heavy boxed cards) */}
-      <div className="mt-6 grid grid-cols-2 divide-y divide-[var(--line)] border-y border-[var(--line)] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+      {/* Hairline KPI Ribbon */}
+      <div
+        className={`grid grid-cols-2 border-b border-[var(--line)] sm:divide-x sm:divide-y-0 ${
+          isAdmin ? 'sm:grid-cols-4' : 'sm:grid-cols-3'
+        }`}
+      >
         {[
-          { label: 'Published Guides', value: stats.published },
-          {
-            label: isAdmin ? 'Active Drafts' : 'Access Level',
-            value: isAdmin ? stats.drafts : 'Member',
-          },
-          { label: 'Total Words', value: stats.words.toLocaleString() },
-          { label: 'Saved Bookmarks', value: stats.saved },
-        ].map((item, idx) => (
-          <div
-            key={item.label}
-            className={`py-4 ${idx === 0 ? 'pr-4 sm:pr-6' : idx % 2 === 1 ? 'pl-4 sm:px-6' : 'pr-4 sm:px-6'}`}
-          >
-            <p className="text-xs font-medium text-[var(--subtle)]">{item.label}</p>
-            <p className="tabular-nums mt-1 font-display text-2xl font-bold text-[var(--text)]">
-              {item.value}
-            </p>
-          </div>
-        ))}
+          { label: 'Published', value: stats.published },
+          ...(isAdmin ? [{ label: 'Drafts', value: stats.drafts }] : []),
+          { label: 'Words', value: stats.words.toLocaleString() },
+          { label: 'Saved', value: stats.saved },
+        ].map((item, idx, arr) => {
+          const isLastOdd = !isAdmin && idx === arr.length - 1;
+          const borderMobile = isLastOdd
+            ? 'col-span-2 border-t border-[var(--line)] sm:col-span-1 sm:border-t-0'
+            : `${idx >= 2 ? 'border-t border-[var(--line)] sm:border-t-0' : ''} ${
+                idx % 2 === 1 ? 'border-l border-[var(--line)] sm:border-l-0' : ''
+              }`;
+          const padClass = isLastOdd
+            ? 'sm:px-6'
+            : idx === 0
+            ? 'pr-4 sm:pr-6'
+            : idx % 2 === 1
+            ? 'pl-4 sm:px-6'
+            : 'pr-4 sm:px-6';
+          return (
+            <div key={item.label} className={`py-3 sm:py-3.5 ${borderMobile} ${padClass}`}>
+              <p className="text-[11px] font-medium text-[var(--subtle)]">{item.label}</p>
+              <p className="tabular-nums mt-0.5 font-display text-lg font-semibold text-[var(--text)] sm:text-xl">
+                {item.value}
+              </p>
+            </div>
+          );
+        })}
       </div>
 
-      {/* Scroll-safe Responsive Tabs */}
-      <div className="no-scrollbar mt-7 flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-[var(--line)] bg-[var(--soft)] p-1 sm:inline-flex">
+      {/* Full-width 3-col tabs on phones, compact inline bar on desktop */}
+      <div className="mt-4 grid grid-cols-3 gap-1 rounded-lg border border-[var(--line)] bg-[var(--soft)] p-1 sm:mt-5 sm:inline-flex sm:items-center">
         {[
-          { id: 'overview' as const, label: 'Overview', icon: ShieldCheck },
-          { id: 'bookmarks' as const, label: `Bookmarks (${bookmarks.length})`, icon: Bookmark },
-          { id: 'profile' as const, label: 'Profile & Security', icon: UserIcon },
+          { id: 'overview' as const, label: 'Overview', short: 'Overview', icon: ShieldCheck },
+          { id: 'bookmarks' as const, label: `Bookmarks (${bookmarks.length})`, short: `Saved (${bookmarks.length})`, icon: Bookmark },
+          { id: 'profile' as const, label: 'Profile & Security', short: 'Profile', icon: UserIcon },
         ].map((item) => {
           const Icon = item.icon;
           const active = tab === item.id;
@@ -197,33 +216,34 @@ export const UserDashboardView = memo(function UserDashboardView({
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`lumina-focus-ring inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              className={`lumina-focus-ring inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2 text-xs font-medium transition-colors sm:px-3 ${
                 active
                   ? 'bg-[var(--surface-elevated)] text-[var(--text)] shadow-sm'
                   : 'text-[var(--muted)] hover:text-[var(--text)]'
               }`}
             >
-              <Icon className="h-3.5 w-3.5" />
-              <span>{item.label}</span>
+              <Icon className="h-3.5 w-3.5 shrink-0" />
+              <span className="sm:hidden">{item.short}</span>
+              <span className="hidden sm:inline">{item.label}</span>
             </button>
           );
         })}
       </div>
 
       {tab === 'overview' && (
-        <div className="lumina-view-enter mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="soothing-card rounded-2xl p-5 sm:p-6 lg:col-span-7">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-base font-semibold text-[var(--text)]">
-                Recently Updated Guides
+        <div className="lumina-view-enter mt-4 grid grid-cols-1 gap-4 sm:mt-5 sm:gap-5 lg:grid-cols-12">
+          <div className="soothing-card rounded-xl p-4 sm:p-5 lg:col-span-7">
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 sm:mb-3">
+              <h2 className="font-display text-sm font-semibold text-[var(--text)] sm:text-base">
+                Recently Updated
               </h2>
               {isAdmin && (
                 <button
                   type="button"
                   onClick={onOpenAdmin}
-                  className="text-xs font-medium text-[var(--signal)] transition-colors hover:text-[var(--signal-hot)]"
+                  className="py-1 text-xs font-medium text-[var(--signal)] transition-colors hover:text-[var(--signal-hot)]"
                 >
-                  Open Admin Console →
+                  Admin Console →
                 </button>
               )}
             </div>
@@ -233,14 +253,14 @@ export const UserDashboardView = memo(function UserDashboardView({
                   key={post.id}
                   type="button"
                   onClick={() => onOpenDocs(post.id)}
-                  className="group flex w-full items-center justify-between gap-4 py-3.5 text-left transition-colors"
+                  className="group flex min-h-[52px] w-full items-center justify-between gap-3 py-2.5 text-left transition-colors sm:gap-4 sm:py-3"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-[var(--text)] transition-colors group-hover:text-[var(--signal)]">
+                    <p className="line-clamp-2 text-sm font-medium text-[var(--text)] transition-colors group-hover:text-[var(--signal)] sm:truncate">
                       {post.title}
                     </p>
                     <p className="mt-0.5 text-xs text-[var(--subtle)]">
-                      {catName} · {readTime} min read · Updated {formatDateShort(post.updatedAt)}
+                      {catName} · {readTime} min · {formatDateShort(post.updatedAt)}
                     </p>
                   </div>
                   <ArrowRight className="h-4 w-4 shrink-0 text-[var(--subtle)] transition-transform group-hover:translate-x-1 group-hover:text-[var(--signal)]" />
@@ -249,13 +269,13 @@ export const UserDashboardView = memo(function UserDashboardView({
             </div>
           </div>
 
-          <div className="space-y-6 lg:col-span-5">
-            <div className="soothing-card rounded-2xl p-5 sm:p-6">
-              <h2 className="font-display text-base font-semibold text-[var(--text)]">
+          <div className="space-y-4 sm:space-y-5 lg:col-span-5">
+            <div className="soothing-card rounded-xl p-4 sm:p-5">
+              <h2 className="font-display text-sm font-semibold text-[var(--text)] sm:text-base">
                 Quick Actions
               </h2>
-              <div className="mt-4 divide-y divide-[var(--line)]">
-                <div className="flex w-full items-center justify-between py-3 text-sm font-medium text-[var(--text)]">
+              <div className="mt-2 divide-y divide-[var(--line)] sm:mt-3">
+                <div className="flex min-h-[44px] w-full items-center justify-between py-2.5 text-sm font-medium text-[var(--text)]">
                   <span className="inline-flex items-center gap-2.5">
                     {theme === 'dark' ? (
                       <Moon className="h-4 w-4 text-[var(--signal)]" />
@@ -274,9 +294,9 @@ export const UserDashboardView = memo(function UserDashboardView({
                 <button
                   type="button"
                   onClick={() => onOpenDocs()}
-                  className="flex w-full items-center justify-between py-3 text-sm font-medium text-[var(--text)] transition-colors hover:text-[var(--signal)]"
+                  className="flex min-h-[44px] w-full items-center justify-between py-2.5 text-sm font-medium text-[var(--text)] transition-colors hover:text-[var(--signal)]"
                 >
-                  <span>Browse Documentation</span>
+                  <span>Browse Docs</span>
                   <ArrowRight className="h-3.5 w-3.5 text-[var(--subtle)]" />
                 </button>
 
@@ -284,7 +304,7 @@ export const UserDashboardView = memo(function UserDashboardView({
                   <button
                     type="button"
                     onClick={onOpenExport}
-                    className="flex w-full items-center justify-between py-3 text-sm font-medium text-[var(--text)] transition-colors hover:text-[var(--signal)]"
+                    className="flex min-h-[44px] w-full items-center justify-between py-2.5 text-sm font-medium text-[var(--text)] transition-colors hover:text-[var(--signal)]"
                   >
                     <span className="inline-flex items-center gap-2.5">
                       <Download className="h-4 w-4 text-[var(--signal)]" />
@@ -296,20 +316,17 @@ export const UserDashboardView = memo(function UserDashboardView({
               </div>
             </div>
 
-            <div className="soothing-card rounded-2xl p-5 sm:p-6">
-              <h2 className="font-display text-base font-semibold text-[var(--text)]">
+            <div className="soothing-card rounded-xl p-4 sm:p-5">
+              <h2 className="font-display text-sm font-semibold text-[var(--text)] sm:text-base">
                 Studio Backdrop
               </h2>
-              <p className="mt-1 text-xs text-[var(--muted)]">
-                Select a wallpaper for your live workspace preview.
-              </p>
               <div className="mt-3 grid grid-cols-3 gap-2">
                 {COVER_WALLPAPERS.slice(0, 6).map((wp) => (
                   <button
                     key={wp.id}
                     type="button"
                     onClick={() => handleApplyWallpaper(wp.id, wp.label)}
-                    className="lumina-focus-ring group relative aspect-[16/10] overflow-hidden rounded-lg transition-transform hover:scale-[1.03]"
+                    className="lumina-focus-ring group relative aspect-[16/10] overflow-hidden rounded-lg transition-transform hover:scale-[1.03] active:scale-[0.98]"
                     title={wp.label}
                   >
                     <img
@@ -318,8 +335,8 @@ export const UserDashboardView = memo(function UserDashboardView({
                       loading="lazy"
                       className="h-full w-full object-cover"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-                    <span className="absolute inset-x-1.5 bottom-1 truncate text-[10px] font-medium text-white">
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+                    <span className="absolute inset-x-1.5 bottom-1 truncate text-left text-[10px] font-medium text-white">
                       {wp.label}
                     </span>
                   </button>
@@ -331,7 +348,7 @@ export const UserDashboardView = memo(function UserDashboardView({
       )}
 
       {tab === 'bookmarks' && (
-        <div className="lumina-view-enter soothing-card mt-6 rounded-2xl p-5 sm:p-6">
+        <div className="lumina-view-enter soothing-card mt-5 rounded-2xl p-4 sm:mt-6 sm:p-6">
           <h2 className="font-display text-base font-semibold text-[var(--text)]">
             Saved Reading List
           </h2>
@@ -343,13 +360,13 @@ export const UserDashboardView = memo(function UserDashboardView({
               <button
                 type="button"
                 onClick={() => onOpenDocs()}
-                className="lumina-focus-ring mt-4 rounded-full bg-[var(--signal)] px-5 py-2 text-xs font-semibold text-white hover:bg-[var(--signal-hot)]"
+                className="lumina-focus-ring mt-4 min-h-[44px] rounded-full bg-[var(--signal)] px-5 py-2 text-xs font-semibold text-white hover:bg-[var(--signal-hot)] sm:min-h-0"
               >
                 Explore Documentation
               </button>
             </div>
           ) : (
-            <div className="mt-4 divide-y divide-[var(--line)]">
+            <div className="mt-3 divide-y divide-[var(--line)] sm:mt-4">
               {bookmarkedPosts.map((post) => (
                 <div
                   key={post.id}
@@ -360,24 +377,26 @@ export const UserDashboardView = memo(function UserDashboardView({
                     onClick={() => onOpenDocs(post.id)}
                     className="min-w-0 text-left"
                   >
-                    <p className="truncate text-sm font-medium text-[var(--text)] hover:text-[var(--signal)]">
+                    <p className="line-clamp-2 text-sm font-medium text-[var(--text)] hover:text-[var(--signal)] sm:truncate">
                       {post.title}
                     </p>
-                    <p className="mt-0.5 truncate text-xs text-[var(--subtle)]">{post.excerpt}</p>
+                    <p className="mt-0.5 line-clamp-2 text-xs text-[var(--subtle)] sm:truncate">
+                      {post.excerpt}
+                    </p>
                   </button>
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 items-center justify-end gap-2">
                     <button
                       type="button"
                       onClick={() => void handleCopyDocLink(post.slug)}
                       aria-label={`Copy link to ${post.title}`}
-                      className="rounded-full border border-[var(--line)] p-1.5 text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:text-[var(--text)]"
+                      className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full border border-[var(--line)] p-2 text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:text-[var(--text)] sm:min-h-0 sm:min-w-0 sm:p-1.5"
                     >
                       <Link2 className="h-3.5 w-3.5" />
                     </button>
                     <button
                       type="button"
                       onClick={() => onToggleBookmark(post.id)}
-                      className="rounded-full border border-[var(--line)] px-3 py-1 text-xs text-[var(--muted)] transition-colors hover:border-rose-400/50 hover:text-rose-400"
+                      className="inline-flex min-h-[40px] items-center justify-center rounded-full border border-[var(--line)] px-4 py-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-rose-400/50 hover:text-rose-400 sm:min-h-0 sm:px-3 sm:py-1"
                     >
                       Remove
                     </button>

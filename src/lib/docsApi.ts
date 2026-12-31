@@ -4,7 +4,6 @@ import {
   doc,
   getDoc,
   getDocs,
-  increment,
   limit,
   orderBy,
   query,
@@ -14,7 +13,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { DEFAULT_CATEGORIES, DEFAULT_POSTS, DEFAULT_SITE_CONFIG } from '../data/seedDocs';
+import { DEFAULT_SITE_CONFIG } from '../data/seedMeta';
 import type {
   DocCategory,
   DocFeedback,
@@ -26,25 +25,34 @@ import type {
   SiteConfig,
 } from '../types/docs';
 import { authClient } from './auth';
+import { invalidateDocsCache, readDocsCache, writeDocsCache } from './docsCache';
+import { fetchUserFeedbackVote, writeAtomicFeedbackVote } from './docsFeedback';
+import { writeStarterCatalog, type GitHubBrainSyncResult } from './docsSeed';
 import {
   MAX_CONTENT_LEN,
   VALID_STATUSES,
   cleanText,
   countWords,
+  deletePostSubcollections,
   makeClientId,
+  mapDocCategory,
   mapDocPost,
+  mapSiteConfig,
   normalizeTags,
   slugifyId,
   toIso,
 } from './docsHelpers';
+import { logClientError } from './errorLog';
 import {
   OperationType,
   auth,
   db,
   formatFirebaseQuotaMessage,
+  formatFirestoreLoadMessage,
   handleFirestoreError,
 } from './firebase';
 import { quickTrigramSearch } from './trigramSearch';
+import { sanitizeHttpUrl } from './urlSafety';
 
 export interface DocsApiResult<T> {
   ok: boolean;
@@ -52,40 +60,51 @@ export interface DocsApiResult<T> {
   error?: string;
 }
 
+export interface DocsFetchPayload extends DocsPayload {
+  needsSeed?: boolean;
+  fromCache?: boolean;
+  loadError?: string | null;
+}
+
 /**
- * Cloud Firestore documentation CMS client.
- * Reads published posts for guests and full catalog for admins; keeps trigram search
- * entirely client-side to eliminate per-keystroke Firestore read charges.
+ * Cloud Firestore documentation CMS client with localStorage TTL caching,
+ * atomic per-user feedback votes, revision cleanup, and explicit error reporting.
  */
 export class DocsClient {
-  #cachedPosts: DocPost[] = DEFAULT_POSTS.map((p) => ({ ...p, tags: [...p.tags] }));
-  #cachedCategories: DocCategory[] = DEFAULT_CATEGORIES.map((c) => ({ ...c }));
-  #isUsingBundledSeed = true;
+  #cachedPosts: DocPost[] = [];
+  #cachedCategories: DocCategory[] = [];
+  #isUsingBundledSeed = false;
 
   public isUsingBundledSeed(): boolean {
     return this.#isUsingBundledSeed;
   }
 
-  public async fetchDocs(): Promise<DocsApiResult<DocsPayload & { needsSeed?: boolean }>> {
+  public async fetchDocs(options?: {
+    force?: boolean;
+  }): Promise<DocsApiResult<DocsFetchPayload>> {
     await authClient.waitForReady();
     const isAdmin = authClient.isAdmin();
 
+    // Serve fresh local cache to eliminate redundant Firestore reads on quick reloads
+    if (!options?.force) {
+      const fresh = readDocsCache(isAdmin, false);
+      if (fresh) {
+        this.#cachedPosts = fresh.posts;
+        this.#cachedCategories = fresh.categories;
+        this.#isUsingBundledSeed = false;
+        return {
+          ok: true,
+          data: { ...fresh, needsSeed: false, fromCache: true, loadError: null },
+        };
+      }
+    }
+
     try {
-      // Categories
       const catSnap = await getDocs(query(collection(db, 'docCategories'), limit(30)));
-      const categories: DocCategory[] = catSnap.docs
-        .map((d) => {
-          const data = d.data();
-          return {
-            id: d.id,
-            name: typeof data.name === 'string' ? data.name : d.id,
-            description: typeof data.description === 'string' ? data.description : '',
-            order: typeof data.order === 'number' ? data.order : 1,
-          };
-        })
+      const categories = catSnap.docs
+        .map((d) => mapDocCategory(d.id, d.data() as Record<string, unknown>))
         .sort((a, b) => a.order - b.order);
 
-      // Posts (published-only query for guests/members so rules enforce RBAC)
       const postQuery = isAdmin
         ? query(collection(db, 'docPosts'), limit(250))
         : query(collection(db, 'docPosts'), where('status', '==', 'published'), limit(200));
@@ -94,24 +113,12 @@ export class DocsClient {
         .map((d) => mapDocPost(d.id, d.data() as Record<string, unknown>))
         .sort((a, b) => a.order - b.order);
 
-      // Site Config
       let config: SiteConfig = { ...DEFAULT_SITE_CONFIG };
       const cfgSnap = await getDoc(doc(db, 'siteConfig', 'main')).catch(() => null);
       if (cfgSnap?.exists()) {
-        const d = cfgSnap.data();
-        config = {
-          siteName: typeof d.siteName === 'string' ? d.siteName : DEFAULT_SITE_CONFIG.siteName,
-          tagline: typeof d.tagline === 'string' ? d.tagline : DEFAULT_SITE_CONFIG.tagline,
-          repoUrl: typeof d.repoUrl === 'string' ? d.repoUrl : DEFAULT_SITE_CONFIG.repoUrl,
-          license: typeof d.license === 'string' ? d.license : DEFAULT_SITE_CONFIG.license,
-          adminName: typeof d.adminName === 'string' ? d.adminName : DEFAULT_SITE_CONFIG.adminName,
-          defaultExportTheme: d.defaultExportTheme === 'dark' ? 'dark' : 'light',
-          adminLockEnabled: false,
-          adminPasscodeHash: null,
-        };
+        config = mapSiteConfig(cfgSnap.data() as Record<string, unknown>);
       }
 
-      // Feedback totals
       const feedback: Record<string, DocFeedback> = {};
       const fbSnap = await getDocs(query(collection(db, 'docFeedback'), limit(200))).catch(() => null);
       if (fbSnap) {
@@ -125,112 +132,98 @@ export class DocsClient {
       }
 
       if (posts.length === 0 && categories.length === 0) {
-        this.#isUsingBundledSeed = true;
-        this.#cachedPosts = DEFAULT_POSTS.map((p) => ({ ...p, tags: [...p.tags] }));
-        this.#cachedCategories = DEFAULT_CATEGORIES.map((c) => ({ ...c }));
+        this.#isUsingBundledSeed = false;
+        this.#cachedPosts = [];
+        this.#cachedCategories = [];
         return {
           ok: true,
           data: {
-            posts: isAdmin ? this.#cachedPosts : this.#cachedPosts.filter((p) => p.status === 'published'),
-            categories: this.#cachedCategories,
+            posts: [],
+            categories: [],
             config,
             feedback,
             needsSeed: true,
+            fromCache: false,
+            loadError: null,
           },
         };
       }
 
+      const payload: DocsPayload = {
+        posts,
+        categories,
+        config,
+        feedback,
+      };
       this.#isUsingBundledSeed = false;
-      this.#cachedPosts = posts;
-      this.#cachedCategories = categories.length > 0 ? categories : DEFAULT_CATEGORIES;
+      this.#cachedPosts = payload.posts;
+      this.#cachedCategories = payload.categories;
+      writeDocsCache(isAdmin, payload);
+
       return {
         ok: true,
-        data: {
-          posts,
-          categories: this.#cachedCategories,
-          config,
-          feedback,
-          needsSeed: false,
-        },
+        data: { ...payload, needsSeed: false, fromCache: false, loadError: null },
       };
     } catch (error) {
-      const quotaMsg = formatFirebaseQuotaMessage(error);
-      if (quotaMsg) return { ok: false, error: quotaMsg };
-      // Return bundled read-only catalog if rules block or network fails transiently
+      logClientError('docs.fetchDocs', error);
+      const loadError = formatFirestoreLoadMessage(error);
+      const stale = readDocsCache(isAdmin, true);
+      if (stale) {
+        this.#cachedPosts = stale.posts;
+        this.#cachedCategories = stale.categories;
+        this.#isUsingBundledSeed = false;
+        return {
+          ok: true,
+          data: { ...stale, needsSeed: false, fromCache: true, loadError },
+        };
+      }
+      // Never mask a Firestore error as an empty DB needing seed
       return {
         ok: true,
         data: {
-          posts: this.#cachedPosts.filter((p) => p.status === 'published'),
+          posts: this.#cachedPosts.filter((p) => (isAdmin ? true : p.status === 'published')),
           categories: this.#cachedCategories,
           config: { ...DEFAULT_SITE_CONFIG },
           feedback: {},
-          needsSeed: true,
+          needsSeed: false,
+          fromCache: true,
+          loadError,
         },
       };
     }
   }
 
-  public async seedStarterCatalog(): Promise<DocsApiResult<DocsPayload>> {
+  public async syncFromGitHubBrain(
+    onProgress?: (msg: string) => void
+  ): Promise<DocsApiResult<DocsFetchPayload & { syncResult?: GitHubBrainSyncResult }>> {
     const uid = auth.currentUser?.uid;
     if (!uid || !authClient.isAdmin()) {
-      return { ok: false, error: 'Sign in as Workspace Admin to initialize Firestore.' };
+      return { ok: false, error: 'Sign in as Workspace Admin to sync from GitHub brain/.' };
     }
-    try {
-      // Batch 1: commit categories first so docPosts create exists() check passes
-      const catBatch = writeBatch(db);
-      for (const cat of DEFAULT_CATEGORIES) {
-        catBatch.set(doc(db, 'docCategories', cat.id), {
-          id: cat.id,
-          name: cat.name.slice(0, 60),
-          description: cat.description.slice(0, 200),
-          order: Math.max(1, Math.round(cat.order)),
-          updatedAt: serverTimestamp(),
-        });
-      }
-      catBatch.set(doc(db, 'siteConfig', 'main'), {
-        siteName: DEFAULT_SITE_CONFIG.siteName.slice(0, 60),
-        tagline: DEFAULT_SITE_CONFIG.tagline.slice(0, 280),
-        repoUrl: DEFAULT_SITE_CONFIG.repoUrl.slice(0, 240),
-        license: DEFAULT_SITE_CONFIG.license.slice(0, 40),
-        adminName: (authClient.getUser()?.name ?? DEFAULT_SITE_CONFIG.adminName).slice(0, 60),
-        defaultExportTheme: DEFAULT_SITE_CONFIG.defaultExportTheme,
-        updatedAt: serverTimestamp(),
-      });
-      await catBatch.commit();
+    const adminName = authClient.getUser()?.name ?? DEFAULT_SITE_CONFIG.adminName;
+    const writeRes = await writeStarterCatalog(db, uid, adminName, onProgress);
+    if (!writeRes.ok) {
+      return writeRes;
+    }
+    invalidateDocsCache();
+    void authClient.recordAuditEvent({
+      category: 'content',
+      action: 'github_brain_synced',
+      target: 'Firestore',
+      summary: `Synced ${writeRes.result.syncedPosts} docs, ${writeRes.result.syncedCategories} categories (removed ${writeRes.result.removedPosts} stale docs)`,
+    });
+    const refreshed = await this.fetchDocs({ force: true });
+    if (!refreshed.ok || !refreshed.data) return refreshed;
+    return {
+      ok: true,
+      data: { ...refreshed.data, syncResult: writeRes.result },
+    };
+  }
 
-      // Batch 2: seed starter docs (bounded <= 10 for quota efficiency on one click; full catalog up to seed size)
-      const postBatch = writeBatch(db);
-      for (const post of DEFAULT_POSTS) {
-        postBatch.set(doc(db, 'docPosts', post.id), {
-          id: post.id,
-          slug: slugifyId(post.slug || post.title),
-          title: post.title.slice(0, 140),
-          excerpt: post.excerpt.slice(0, 360),
-          categoryId: post.categoryId,
-          status: post.status,
-          order: Math.max(1, Math.round(post.order)),
-          featured: Boolean(post.featured),
-          tags: normalizeTags(post.tags),
-          content: post.content.slice(0, MAX_CONTENT_LEN),
-          author: (post.author || 'Admin').slice(0, 60),
-          authorUid: uid,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      }
-      await postBatch.commit();
-      void authClient.recordAuditEvent({
-        category: 'content',
-        action: 'catalog_seeded',
-        target: 'Firestore',
-        summary: `Initialized catalog with ${DEFAULT_POSTS.length} docs and ${DEFAULT_CATEGORIES.length} categories`,
-      });
-      return this.fetchDocs();
-    } catch (error) {
-      const quotaMsg = formatFirebaseQuotaMessage(error);
-      if (quotaMsg) return { ok: false, error: quotaMsg };
-      handleFirestoreError(error, OperationType.WRITE, 'docPosts');
-    }
+  public async seedStarterCatalog(
+    onProgress?: (msg: string) => void
+  ): Promise<DocsApiResult<DocsFetchPayload & { syncResult?: GitHubBrainSyncResult }>> {
+    return this.syncFromGitHubBrain(onProgress);
   }
 
   public async searchDocs(params: {
@@ -264,49 +257,15 @@ export class DocsClient {
     };
   }
 
+  public async getUserFeedbackVote(postId: string): Promise<boolean | null> {
+    return fetchUserFeedbackVote(postId);
+  }
+
   public async submitFeedback(
     postId: string,
     helpful: boolean
-  ): Promise<DocsApiResult<{ feedback: DocFeedback }>> {
-    if (!auth.currentUser) {
-      return { ok: false, error: 'Please sign in with Google to submit feedback.' };
-    }
-    const path = `docFeedback/${postId}`;
-    const ref = doc(db, 'docFeedback', postId);
-    try {
-      const snap = await getDoc(ref);
-      if (!snap.exists()) {
-        await setDoc(ref, {
-          postId,
-          helpful: helpful ? 1 : 0,
-          notHelpful: helpful ? 0 : 1,
-          updatedAt: serverTimestamp(),
-        });
-        return {
-          ok: true,
-          data: { feedback: { helpful: helpful ? 1 : 0, notHelpful: helpful ? 0 : 1 } },
-        };
-      }
-      await updateDoc(ref, {
-        [helpful ? 'helpful' : 'notHelpful']: increment(1),
-        updatedAt: serverTimestamp(),
-      });
-      const updated = await getDoc(ref);
-      const data = updated.data() ?? {};
-      return {
-        ok: true,
-        data: {
-          feedback: {
-            helpful: typeof data.helpful === 'number' ? data.helpful : 0,
-            notHelpful: typeof data.notHelpful === 'number' ? data.notHelpful : 0,
-          },
-        },
-      };
-    } catch (error) {
-      const quotaMsg = formatFirebaseQuotaMessage(error);
-      if (quotaMsg) return { ok: false, error: quotaMsg };
-      handleFirestoreError(error, OperationType.WRITE, path);
-    }
+  ): Promise<DocsApiResult<{ feedback: DocFeedback; alreadyVoted?: boolean }>> {
+    return writeAtomicFeedbackVote(postId, helpful);
   }
 
   async #writeRevision(post: DocPost, note: string): Promise<void> {
@@ -354,11 +313,10 @@ export class DocsClient {
 
     const path = `docPosts/${id}`;
     try {
-      // Ensure category document exists before creating post
       const catRef = doc(db, 'docCategories', input.categoryId);
       const catSnap = await getDoc(catRef);
       if (!catSnap.exists()) {
-        const catMeta = DEFAULT_CATEGORIES.find((c) => c.id === input.categoryId);
+        const catMeta = this.#cachedCategories.find((c) => c.id === input.categoryId);
         await setDoc(catRef, {
           id: input.categoryId,
           name: (catMeta?.name ?? input.categoryId).slice(0, 60),
@@ -403,6 +361,7 @@ export class DocsClient {
       };
       this.#cachedPosts = [...this.#cachedPosts.filter((p) => p.id !== id), post];
       this.#isUsingBundledSeed = false;
+      invalidateDocsCache();
       void this.#writeRevision(post, input.revisionNote || 'Initial version');
       void authClient.recordAuditEvent({
         category: 'content',
@@ -478,6 +437,7 @@ export class DocsClient {
         updatedAt: new Date().toISOString(),
       };
       this.#cachedPosts = this.#cachedPosts.map((p) => (p.id === id ? updated : p));
+      invalidateDocsCache();
       void authClient.recordAuditEvent({
         category: 'content',
         action: 'post_updated',
@@ -492,10 +452,7 @@ export class DocsClient {
     }
   }
 
-  public async setPostStatus(
-    id: string,
-    status: DocStatus
-  ): Promise<DocsApiResult<{ post: DocPost }>> {
+  public async setPostStatus(id: string, status: DocStatus): Promise<DocsApiResult<{ post: DocPost }>> {
     return this.updatePost(id, { status, revisionNote: `Status changed to ${status}` });
   }
 
@@ -523,15 +480,16 @@ export class DocsClient {
     }
     const path = `docPosts/${id}`;
     try {
+      await deletePostSubcollections(db, id);
       await deleteDoc(doc(db, 'docPosts', id));
-      await deleteDoc(doc(db, 'docFeedback', id)).catch(() => {});
       const target = this.#cachedPosts.find((p) => p.id === id);
       this.#cachedPosts = this.#cachedPosts.filter((p) => p.id !== id);
+      invalidateDocsCache();
       void authClient.recordAuditEvent({
         category: 'content',
         action: 'post_deleted',
         target: target?.title ?? id,
-        summary: 'Deleted document',
+        summary: 'Deleted document and revision snapshots',
       });
       return { ok: true, data: { deletedId: id } };
     } catch (error) {
@@ -542,9 +500,7 @@ export class DocsClient {
   }
 
   public async listRevisions(postId: string): Promise<DocsApiResult<{ revisions: DocRevision[] }>> {
-    if (!authClient.isAdmin()) {
-      return { ok: false, error: 'Administrator privileges required.' };
-    }
+    if (!authClient.isAdmin()) return { ok: false, error: 'Administrator privileges required.' };
     const path = `docPosts/${postId}/revisions`;
     try {
       const snap = await getDocs(
@@ -575,10 +531,7 @@ export class DocsClient {
     }
   }
 
-  public async restoreRevision(
-    postId: string,
-    revId: string
-  ): Promise<DocsApiResult<{ post: DocPost }>> {
+  public async restoreRevision(postId: string, revId: string): Promise<DocsApiResult<{ post: DocPost }>> {
     const revPath = `docPosts/${postId}/revisions/${revId}`;
     try {
       const snap = await getDoc(doc(db, 'docPosts', postId, 'revisions', revId));
@@ -603,19 +556,29 @@ export class DocsClient {
     categories: DocCategory[]
   ): Promise<DocsApiResult<{ categories: DocCategory[] }>> {
     if (!authClient.isAdmin()) return { ok: false, error: 'Administrator privileges required.' };
+    const clean: DocCategory[] = categories.slice(0, 30).map((c, idx) => ({
+      id: slugifyId(c.id || c.name).slice(0, 64),
+      name: cleanText(c.name, 60) || 'Category',
+      description: cleanText(c.description, 200),
+      order: Math.max(1, Math.round(c.order || idx + 1)),
+    }));
+    const nextIds = new Set(clean.map((c) => c.id));
+    const removed = this.#cachedCategories.filter((c) => !nextIds.has(c.id));
+    const blocked = removed.find((c) => this.#cachedPosts.some((p) => p.categoryId === c.id));
+    if (blocked) {
+      return { ok: false, error: `Cannot delete "${blocked.name}" while posts still reference it.` };
+    }
     try {
       const batch = writeBatch(db);
-      const clean: DocCategory[] = categories.slice(0, 30).map((c, idx) => ({
-        id: slugifyId(c.id || c.name).slice(0, 64),
-        name: cleanText(c.name, 60) || 'Category',
-        description: cleanText(c.description, 200),
-        order: Math.max(1, Math.round(c.order || idx + 1)),
-      }));
       for (const c of clean) {
         batch.set(doc(db, 'docCategories', c.id), { ...c, updatedAt: serverTimestamp() });
       }
+      for (const old of removed) {
+        batch.delete(doc(db, 'docCategories', old.id));
+      }
       await batch.commit();
       this.#cachedCategories = clean;
+      invalidateDocsCache();
       return { ok: true, data: { categories: clean } };
     } catch (error) {
       const quotaMsg = formatFirebaseQuotaMessage(error);
@@ -628,10 +591,15 @@ export class DocsClient {
     config: Partial<SiteConfig>
   ): Promise<DocsApiResult<{ config: SiteConfig }>> {
     if (!authClient.isAdmin()) return { ok: false, error: 'Administrator privileges required.' };
+    const rawRepoUrl = (config.repoUrl ?? DEFAULT_SITE_CONFIG.repoUrl).trim();
+    const safeRepoUrl = rawRepoUrl ? sanitizeHttpUrl(rawRepoUrl, '') : '';
+    if (rawRepoUrl && !safeRepoUrl) {
+      return { ok: false, error: 'Repository URL must start with https:// or http://.' };
+    }
     const next: SiteConfig = {
       siteName: cleanText(config.siteName ?? DEFAULT_SITE_CONFIG.siteName, 60) || 'Lumina Docs',
       tagline: cleanText(config.tagline ?? DEFAULT_SITE_CONFIG.tagline, 280),
-      repoUrl: cleanText(config.repoUrl ?? DEFAULT_SITE_CONFIG.repoUrl, 240),
+      repoUrl: safeRepoUrl.slice(0, 240),
       license: cleanText(config.license ?? DEFAULT_SITE_CONFIG.license, 40) || 'MIT',
       adminName: cleanText(config.adminName ?? DEFAULT_SITE_CONFIG.adminName, 60),
       defaultExportTheme: config.defaultExportTheme === 'dark' ? 'dark' : 'light',
@@ -648,6 +616,7 @@ export class DocsClient {
         defaultExportTheme: next.defaultExportTheme,
         updatedAt: serverTimestamp(),
       });
+      invalidateDocsCache();
       return { ok: true, data: { config: next } };
     } catch (error) {
       const quotaMsg = formatFirebaseQuotaMessage(error);
@@ -678,11 +647,14 @@ export class DocsClient {
       });
       if (res.ok) count += 1;
     }
+    invalidateDocsCache();
     return { ok: true, data: { count, posts: [...this.#cachedPosts] } };
   }
 
-  public async resetDefaults(): Promise<DocsApiResult<DocsPayload>> {
-    return this.seedStarterCatalog();
+  public async resetDefaults(
+    onProgress?: (msg: string) => void
+  ): Promise<DocsApiResult<DocsFetchPayload & { syncResult?: GitHubBrainSyncResult }>> {
+    return this.syncFromGitHubBrain(onProgress);
   }
 }
 

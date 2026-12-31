@@ -1,4 +1,4 @@
-import { DocCategory, ShortcutItem, SiteConfig } from '../types/docs';
+import { ShortcutItem, SiteConfig } from '../types/docs';
 
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   siteName: 'Lumina',
@@ -11,39 +11,6 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   adminLockEnabled: false,
   adminPasscodeHash: null,
 };
-
-export const DEFAULT_CATEGORIES: DocCategory[] = [
-  {
-    id: 'getting-started',
-    name: 'Getting Started',
-    description: 'Overview, local-first philosophy, installation, and source builds.',
-    order: 1,
-  },
-  {
-    id: 'architecture',
-    name: 'Architecture',
-    description: 'Native Rust core, Tauri 2.0 backend, binary IPC, and plain-text storage.',
-    order: 2,
-  },
-  {
-    id: 'workspace',
-    name: 'Core Workspace',
-    description: 'CodeMirror 6 editor, spatial infinite canvas, knowledge graph, and terminal.',
-    order: 3,
-  },
-  {
-    id: 'ai-and-themes',
-    name: 'AI, Themes & Exports',
-    description: 'Multi-model AI Copilot, 18 curated studio themes, wallpapers, and rich export pipelines.',
-    order: 4,
-  },
-  {
-    id: 'reference',
-    name: 'Reference',
-    description: 'Keyboard shortcuts, CLI scripts, release verification, and governance.',
-    order: 5,
-  },
-];
 
 export const LUMINA_SHORTCUTS: ShortcutItem[] = [
   {

@@ -1,6 +1,6 @@
 import { memo, useMemo, useState } from 'react';
 import { Check, Copy, Search } from 'lucide-react';
-import { LUMINA_SHORTCUTS } from '../data/seedDocs';
+import { LUMINA_SHORTCUTS } from '../data/seedMeta';
 import { useCopyFeedback } from '../hooks/useCopyFeedback';
 
 const SCRIPT_ROWS = [

@@ -1,5 +1,17 @@
-import { Timestamp } from 'firebase/firestore';
-import type { DocPost, DocStatus } from '../types/docs';
+import {
+  Timestamp,
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  limit,
+  query,
+  writeBatch,
+  type Firestore,
+} from 'firebase/firestore';
+import { DEFAULT_SITE_CONFIG } from '../data/seedMeta';
+import type { DocCategory, DocPost, DocStatus, SiteConfig } from '../types/docs';
+import { sanitizeHttpUrl } from './urlSafety';
 
 export const VALID_STATUSES = new Set<DocStatus>(['published', 'draft', 'archived']);
 export const MAX_CONTENT_LEN = 250_000;
@@ -44,6 +56,15 @@ export function countWords(text: string): number {
   return cleaned ? cleaned.split(/\s+/).length : 0;
 }
 
+export function mapDocCategory(id: string, data: Record<string, unknown>): DocCategory {
+  return {
+    id,
+    name: typeof data.name === 'string' ? data.name : id,
+    description: typeof data.description === 'string' ? data.description : '',
+    order: typeof data.order === 'number' && Number.isFinite(data.order) ? data.order : 1,
+  };
+}
+
 export function mapDocPost(id: string, data: Record<string, unknown>): DocPost {
   return {
     id,
@@ -64,10 +85,37 @@ export function mapDocPost(id: string, data: Record<string, unknown>): DocPost {
   };
 }
 
+export function mapSiteConfig(d: Record<string, unknown>): SiteConfig {
+  return {
+    siteName: typeof d.siteName === 'string' ? d.siteName : DEFAULT_SITE_CONFIG.siteName,
+    tagline: typeof d.tagline === 'string' ? d.tagline : DEFAULT_SITE_CONFIG.tagline,
+    repoUrl: sanitizeHttpUrl(
+      typeof d.repoUrl === 'string' ? d.repoUrl : '',
+      DEFAULT_SITE_CONFIG.repoUrl
+    ),
+    license: typeof d.license === 'string' ? d.license : DEFAULT_SITE_CONFIG.license,
+    adminName: typeof d.adminName === 'string' ? d.adminName : DEFAULT_SITE_CONFIG.adminName,
+    defaultExportTheme: d.defaultExportTheme === 'dark' ? 'dark' : 'light',
+    adminLockEnabled: false,
+    adminPasscodeHash: null,
+  };
+}
+
 export function makeClientId(prefix: string): string {
   const rand =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
       ? crypto.randomUUID().replace(/-/g, '').slice(0, 12)
       : Math.random().toString(36).slice(2, 14);
   return `${prefix}-${rand}`;
+}
+
+export async function deletePostSubcollections(db: Firestore, postId: string): Promise<void> {
+  // Clean up orphaned revisions in batches (up to 400 per call)
+  const revSnap = await getDocs(query(collection(db, 'docPosts', postId, 'revisions'), limit(400)));
+  if (!revSnap.empty) {
+    const batch = writeBatch(db);
+    revSnap.docs.forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+  }
+  await deleteDoc(doc(db, 'docFeedback', postId)).catch(() => {});
 }

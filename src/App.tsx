@@ -1,81 +1,40 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { DocsLoadBanner, ViewSkeleton } from './components/AppStatusBanners';
 import { Footer } from './components/Footer';
 import { HomeView } from './components/HomeView';
 import { Navbar } from './components/Navbar';
 import { OfflineIndicator } from './components/PWAControls';
 import type { SavePostInput } from './components/PostEditorModal';
-import { DEFAULT_CATEGORIES, DEFAULT_SITE_CONFIG } from './data/seedDocs';
-import {
-  authClient,
-  loadGuestBookmarks,
-  saveGuestBookmarks,
-} from './lib/auth';
+import { DEFAULT_SITE_CONFIG } from './data/seedMeta';
+import { useDocumentSeo } from './hooks/useDocumentSeo';
+import { authClient, loadGuestBookmarks, saveGuestBookmarks } from './lib/auth';
 import { docsClient } from './lib/docsApi';
-import {
-  applyThemeToDom,
-  loadThemePreference,
-  saveThemePreference,
-} from './lib/storage';
-import {
-  AdminTab,
-  AuthMode,
-  DocCategory,
-  DocFeedback,
-  DocPost,
-  DocStatus,
-  SafeUser,
-  SiteConfig,
-  ThemeMode,
-  ViewMode,
+import { parseRoute, pushRoute } from './lib/router';
+import { applyThemeToDom, loadThemePreference, saveThemePreference } from './lib/storage';
+import type {
+  AdminTab, AuthMode, DocCategory, DocFeedback, DocPost,
+  DocStatus, SafeUser, SiteConfig, ThemeMode, ViewMode,
 } from './types/docs';
 
 // Code-split secondary views and heavy modals to keep initial Home load featherlight
-const DocsView = lazy(() =>
-  import('./components/DocsView').then((m) => ({ default: m.DocsView }))
-);
-const ShortcutsView = lazy(() =>
-  import('./components/ShortcutsView').then((m) => ({ default: m.ShortcutsView }))
-);
-const AuthView = lazy(() =>
-  import('./components/AuthView').then((m) => ({ default: m.AuthView }))
-);
-const UserDashboardView = lazy(() =>
-  import('./components/UserDashboardView').then((m) => ({ default: m.UserDashboardView }))
-);
-const AdminDashboard = lazy(() =>
-  import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
-);
-const SearchModal = lazy(() =>
-  import('./components/SearchModal').then((m) => ({ default: m.SearchModal }))
-);
-const PostEditorModal = lazy(() =>
-  import('./components/PostEditorModal').then((m) => ({ default: m.PostEditorModal }))
-);
-
-function ViewSkeleton() {
-  return (
-    <div className="mx-auto max-w-6xl space-y-5 px-5 py-12 sm:px-8" aria-busy="true">
-      <div className="lumina-skeleton h-8 w-56 rounded-xl" />
-      <div className="lumina-skeleton h-4 w-80 max-w-full rounded-lg opacity-75" />
-      <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="lumina-skeleton h-28 rounded-2xl" />
-        <div className="lumina-skeleton h-28 rounded-2xl" />
-        <div className="lumina-skeleton h-28 rounded-2xl" />
-      </div>
-      <div className="lumina-skeleton h-64 rounded-2xl opacity-70" />
-    </div>
-  );
-}
-
+const DocsView = lazy(() => import('./components/DocsView').then((m) => ({ default: m.DocsView })));
+const ShortcutsView = lazy(() => import('./components/ShortcutsView').then((m) => ({ default: m.ShortcutsView })));
+const AuthView = lazy(() => import('./components/AuthView').then((m) => ({ default: m.AuthView })));
+const UserDashboardView = lazy(() => import('./components/UserDashboardView').then((m) => ({ default: m.UserDashboardView })));
+const AdminDashboard = lazy(() => import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
+const SearchModal = lazy(() => import('./components/SearchModal').then((m) => ({ default: m.SearchModal })));
+const PostEditorModal = lazy(() => import('./components/PostEditorModal').then((m) => ({ default: m.PostEditorModal })));
 export default function App() {
-  const [view, setView] = useState<ViewMode>('home');
+  const initialRoute = useMemo(() => parseRoute(), []);
+  const [view, setView] = useState<ViewMode>(initialRoute.view);
   const [adminTab, setAdminTab] = useState<AdminTab>('posts');
   const [authMode, setAuthMode] = useState<AuthMode>('login');
   const [user, setUser] = useState<SafeUser | null>(() => authClient.getUser());
+  const [authReady, setAuthReady] = useState(() => authClient.isReady());
   const [bookmarks, setBookmarks] = useState<string[]>(() => loadGuestBookmarks());
   const [theme, setTheme] = useState<ThemeMode>(() => loadThemePreference());
   const [posts, setPosts] = useState<DocPost[]>([]);
-  const [categories, setCategories] = useState<DocCategory[]>(DEFAULT_CATEGORIES);
+  const [categories, setCategories] = useState<DocCategory[]>([]);
   const [config, setConfig] = useState<SiteConfig>(DEFAULT_SITE_CONFIG);
   const [feedbackMap, setFeedbackMap] = useState<Record<string, DocFeedback>>({});
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
@@ -83,48 +42,56 @@ export default function App() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingPost, setEditingPost] = useState<DocPost | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const isInitialThemeRef = useRef(true);
-  const appliedDeepLinkRef = useRef(false);
-
   const [needsSeed, setNeedsSeed] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [retryingDocs, setRetryingDocs] = useState(false);
+  const [syncingBrain, setSyncingBrain] = useState(false);
+  const isInitialThemeRef = useRef(true);
+  const pendingSlugRef = useRef<string | null>(initialRoute.docSlug);
 
   const isAdmin = user?.accessRole === 'admin';
   const isAuthenticated = Boolean(user);
 
-  const notify = useCallback((message: string) => {
-    setToast(message);
-  }, []);
+  const notify = useCallback((message: string) => setToast(message), []);
 
-  const refreshDocs = useCallback(async () => {
-    const res = await docsClient.fetchDocs();
-    if (!res.ok || !res.data) {
-      if (res.error) notify(res.error);
-      return;
-    }
-    setPosts(res.data.posts);
-    setCategories(res.data.categories);
-    setConfig(res.data.config);
-    setFeedbackMap(res.data.feedback ?? {});
-    setNeedsSeed(Boolean(res.data.needsSeed));
-
-    if (!appliedDeepLinkRef.current) {
-      appliedDeepLinkRef.current = true;
-      const slug = new URLSearchParams(window.location.search).get('doc');
-      if (slug) {
-        const match = res.data.posts.find((p) => p.slug === slug);
-        if (match) {
-          setSelectedPostId(match.id);
-          setView('docs');
+  const refreshDocs = useCallback(
+    async (force = false) => {
+      if (force) setRetryingDocs(true);
+      try {
+        const res = await docsClient.fetchDocs({ force });
+        if (!res.ok || !res.data) {
+          if (res.error) setLoadError(res.error);
+          return;
         }
+        setPosts(res.data.posts);
+        setCategories(res.data.categories);
+        setConfig(res.data.config);
+        setFeedbackMap(res.data.feedback ?? {});
+        setNeedsSeed(Boolean(res.data.needsSeed));
+        setLoadError(res.data.loadError ?? null);
+
+        if (pendingSlugRef.current) {
+          const slug = pendingSlugRef.current;
+          pendingSlugRef.current = null;
+          const match = res.data.posts.find((p) => p.slug === slug);
+          if (match) {
+            setSelectedPostId(match.id);
+            setView('docs');
+          }
+        }
+      } finally {
+        if (force) setRetryingDocs(false);
       }
-    }
-  }, [notify]);
+    },
+    []
+  );
 
   useEffect(
     () =>
-      authClient.subscribe((nextUser, nextBookmarks) => {
+      authClient.subscribe((nextUser, nextBookmarks, ready) => {
         setUser(nextUser);
         setBookmarks(nextBookmarks);
+        setAuthReady(ready);
       }),
     []
   );
@@ -132,6 +99,20 @@ export default function App() {
   useEffect(() => {
     void refreshDocs();
   }, [isAdmin, refreshDocs]);
+
+  // Listen to browser Back/Forward navigation
+  useEffect(() => {
+    const onPopState = () => {
+      const parsed = parseRoute();
+      setView(parsed.view);
+      if (parsed.docSlug) {
+        const match = posts.find((p) => p.slug === parsed.docSlug);
+        if (match) setSelectedPostId(match.id);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [posts]);
 
   useEffect(() => {
     if (!toast) return;
@@ -157,18 +138,21 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!authReady) return;
     if (view === 'dashboard' && !user) {
       setAuthMode('login');
       setView('auth');
+      pushRoute('auth', { replace: true });
     } else if (view === 'admin' && !isAdmin) {
-      if (!user) {
-        setAuthMode('login');
-        setView('auth');
-      } else {
-        setView('dashboard');
-      }
+      const target: ViewMode = user ? 'dashboard' : 'auth';
+      if (!user) setAuthMode('login');
+      setView(target);
+      pushRoute(target, { replace: true });
+    } else if (view === 'auth' && user) {
+      setView('dashboard');
+      pushRoute('dashboard', { replace: true });
     }
-  }, [view, user, isAdmin]);
+  }, [authReady, view, user, isAdmin]);
 
   const handleToggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
@@ -177,15 +161,26 @@ export default function App() {
   const handleOpenSearch = useCallback(() => setSearchOpen(true), []);
   const handleCloseSearch = useCallback(() => setSearchOpen(false), []);
 
+  const handleSelectPost = useCallback(
+    (postId: string, hash = '') => {
+      setSelectedPostId(postId);
+      const found = posts.find((p) => p.id === postId);
+      pushRoute('docs', { docSlug: found?.slug ?? null, hash });
+    },
+    [posts]
+  );
+
   const handleNavigate = useCallback(
     (nextView: ViewMode) => {
       if (nextView === 'dashboard' && !user) {
         setAuthMode('login');
         setView('auth');
+        pushRoute('auth');
       } else if (nextView === 'admin' && !isAdmin) {
         if (!user) {
           setAuthMode('login');
           setView('auth');
+          pushRoute('auth');
           notify('Sign in as an administrator to access the Admin Console.');
         } else {
           notify('Administrator privileges are required to open Admin.');
@@ -193,15 +188,19 @@ export default function App() {
         return;
       } else {
         setView(nextView);
+        const docSlug =
+          nextView === 'docs' ? posts.find((p) => p.id === selectedPostId)?.slug ?? null : null;
+        pushRoute(nextView, { docSlug });
       }
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     },
-    [user, isAdmin, notify]
+    [user, isAdmin, notify, posts, selectedPostId]
   );
 
   const handleOpenAuth = useCallback((mode: AuthMode) => {
     setAuthMode(mode);
     setView('auth');
+    pushRoute('auth');
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, []);
 
@@ -216,15 +215,12 @@ export default function App() {
     (signedInUser: SafeUser, serverBookmarks: string[], mode: AuthMode) => {
       setUser(signedInUser);
       setBookmarks(serverBookmarks);
-      setView(signedInUser.accessRole === 'admin' && mode === 'register' ? 'admin' : 'dashboard');
+      const targetView: ViewMode =
+        signedInUser.accessRole === 'admin' && mode === 'register' ? 'admin' : 'dashboard';
+      setView(targetView);
+      pushRoute(targetView, { replace: true });
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-      notify(
-        mode === 'register'
-          ? signedInUser.accessRole === 'admin'
-            ? `Workspace Admin created for ${signedInUser.name}.`
-            : `Welcome to Lumina, ${signedInUser.name}!`
-          : `Welcome back, ${signedInUser.name}.`
-      );
+      notify(`Welcome back, ${signedInUser.name}.`);
     },
     [notify]
   );
@@ -235,8 +231,9 @@ export default function App() {
     setEditorOpen(false);
     setEditingPost(null);
     setView('home');
+    pushRoute('home');
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-    notify('Signed out and session token revoked.');
+    notify('Signed out of Lumina.');
   }, [notify]);
 
   const handleToggleBookmark = useCallback(
@@ -244,11 +241,8 @@ export default function App() {
       setBookmarks((prev) => {
         const exists = prev.includes(postId);
         const next = exists ? prev.filter((id) => id !== postId) : [postId, ...prev];
-        if (authClient.isAuthenticated()) {
-          void authClient.saveBookmarks(next);
-        } else {
-          saveGuestBookmarks(next);
-        }
+        if (authClient.isAuthenticated()) void authClient.saveBookmarks(next);
+        else saveGuestBookmarks(next);
         notify(exists ? 'Removed from bookmarks.' : 'Saved to bookmarks.');
         return next;
       });
@@ -256,43 +250,23 @@ export default function App() {
     [notify]
   );
 
-  const handleJumpToDownload = useCallback(() => {
-    setView((curr) => {
-      if (curr !== 'home') {
-        setTimeout(() => {
-          document.getElementById('download')?.scrollIntoView({ behavior: 'smooth' });
-        }, 80);
-      } else {
-        document.getElementById('download')?.scrollIntoView({ behavior: 'smooth' });
-      }
-      return 'home';
-    });
-  }, []);
-
   const handleReadDocs = useCallback(
     (postId?: string, headingId?: string) => {
-      if (postId) setSelectedPostId(postId);
-      if (headingId) {
-        window.history.replaceState(
-          null,
-          '',
-          `${window.location.pathname}${window.location.search}#${encodeURIComponent(headingId)}`
-        );
-      } else if (window.location.hash) {
-        window.history.replaceState(
-          null,
-          '',
-          `${window.location.pathname}${window.location.search}`
-        );
-      }
-      handleNavigate('docs');
+      const targetId = postId ?? selectedPostId;
+      if (targetId) setSelectedPostId(targetId);
+      const found = targetId ? posts.find((p) => p.id === targetId) : undefined;
+      setView('docs');
+      pushRoute('docs', {
+        docSlug: found?.slug ?? null,
+        hash: headingId ? encodeURIComponent(headingId) : '',
+      });
       if (headingId) {
         setTimeout(() => {
           document.getElementById(headingId)?.scrollIntoView({ behavior: 'smooth' });
         }, 120);
       }
     },
-    [handleNavigate]
+    [posts, selectedPostId]
   );
 
   const handleOpenExport = useCallback(() => {
@@ -336,12 +310,10 @@ export default function App() {
       const res = input.id
         ? await docsClient.updatePost(input.id, input)
         : await docsClient.createPost(input);
-
       if (!res.ok || !res.data?.post) {
         notify(res.error ?? 'Could not save document.');
         return false;
       }
-
       const saved = res.data.post;
       setPosts((prev) => {
         const exists = prev.some((p) => p.id === saved.id);
@@ -440,6 +412,7 @@ export default function App() {
         return;
       }
       setConfig(res.data.config);
+      notify('Site settings saved.');
     },
     [isAdmin, notify]
   );
@@ -485,25 +458,40 @@ export default function App() {
   );
 
   const handleResetDefaults = useCallback(async () => {
-    if (!isAdmin) return;
-    const res = await docsClient.resetDefaults();
-    if (!res.ok || !res.data) {
-      notify(res.error ?? 'Could not initialize documentation.');
-      return;
+    if (!isAdmin || syncingBrain) return;
+    setSyncingBrain(true);
+    try {
+      const res = await docsClient.syncFromGitHubBrain((msg) => setToast(msg));
+      if (!res.ok || !res.data) {
+        notify(res.error ?? 'Could not sync documentation from GitHub brain/.');
+        return;
+      }
+      setPosts(res.data.posts);
+      setCategories(res.data.categories);
+      setConfig(res.data.config);
+      setFeedbackMap(res.data.feedback ?? {});
+      setNeedsSeed(false);
+      setLoadError(null);
+      setSelectedPostId(null);
+      const r = res.data.syncResult;
+      notify(r ? `Synced ${r.syncedPosts} guides from brain/${r.removedPosts > 0 ? ` (removed ${r.removedPosts} stale)` : ''}.` : 'Synced docs from GitHub brain/.');
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : '';
+      notify(raw.includes('permission') || raw.includes('Missing or insufficient') ? 'Firestore permissions denied writing docs. Check deployed rules.' : 'Could not sync documentation from GitHub brain/.');
+    } finally {
+      setSyncingBrain(false);
     }
-    setPosts(res.data.posts);
-    setCategories(res.data.categories);
-    setConfig(res.data.config);
-    setFeedbackMap(res.data.feedback ?? {});
-    setNeedsSeed(false);
-    setSelectedPostId(null);
-    notify('Starter documentation saved to Firestore.');
-  }, [isAdmin, notify]);
+  }, [isAdmin, syncingBrain, notify]);
 
   const handleFeedbackUpdated = useCallback((postId: string, feedback: DocFeedback) => {
     setFeedbackMap((prev) => ({ ...prev, [postId]: feedback }));
   }, []);
 
+  const activePost = useMemo(
+    () => (selectedPostId ? posts.find((p) => p.id === selectedPostId) ?? null : null),
+    [posts, selectedPostId]
+  );
+  useDocumentSeo({ view, activePost, categories, config });
   const nextOrder = useMemo(
     () => (posts.length === 0 ? 1 : Math.max(...posts.map((p) => p.order)) + 1),
     [posts]
@@ -514,19 +502,33 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--page)] text-[var(--text)]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-lg focus:bg-[var(--signal)] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-white focus:shadow-lg"
+      >
+        Skip to content
+      </a>
+
       <Navbar
         activeView={view}
         user={user}
         onNavigate={handleNavigate}
         onOpenAuth={handleOpenAuth}
         onOpenSearch={handleOpenSearch}
-        onJumpToDownload={handleJumpToDownload}
         theme={theme}
         onToggleTheme={handleToggleTheme}
         onNewPost={handleNewPost}
       />
 
-      <main className="flex-1">
+      {loadError && (
+        <DocsLoadBanner
+          message={loadError}
+          retrying={retryingDocs}
+          onRetry={() => void refreshDocs(true)}
+        />
+      )}
+
+      <main id="main-content" className="flex-1">
         <div key={view} className="lumina-view-enter">
           {view === 'home' && (
             <HomeView
@@ -554,7 +556,7 @@ export default function App() {
                   isAdmin={isAdmin}
                   bookmarks={bookmarks}
                   onToggleBookmark={handleToggleBookmark}
-                  onSelectPost={setSelectedPostId}
+                  onSelectPost={handleSelectPost}
                   onEditPost={handleEditPost}
                   onFeedbackUpdated={handleFeedbackUpdated}
                   onNotify={notify}
@@ -563,17 +565,22 @@ export default function App() {
 
               {view === 'shortcuts' && <ShortcutsView />}
 
-              {view === 'auth' && (
-                <AuthView
-                  initialMode={authMode}
-                  onModeChange={setAuthMode}
-                  onAuthenticated={handleAuthenticated}
-                  onBrowseDocs={handleBrowseDocs}
-                />
-              )}
+              {view === 'auth' &&
+                (!authReady || user ? (
+                  <ViewSkeleton />
+                ) : (
+                  <AuthView
+                    initialMode={authMode}
+                    onModeChange={setAuthMode}
+                    onAuthenticated={handleAuthenticated}
+                    onBrowseDocs={handleBrowseDocs}
+                  />
+                ))}
 
               {view === 'dashboard' &&
-                (user ? (
+                (!authReady ? (
+                  <ViewSkeleton />
+                ) : user ? (
                   <UserDashboardView
                     user={user}
                     posts={posts}
@@ -599,33 +606,37 @@ export default function App() {
                   />
                 ))}
 
-              {view === 'admin' && (
-                <AdminDashboard
-                  user={user}
-                  posts={posts}
-                  categories={categories}
-                  feedbackMap={feedbackMap}
-                  config={config}
-                  theme={theme}
-                  activeTab={adminTab}
-                  onTabChange={setAdminTab}
-                  onRequireSignIn={handleOpenLogin}
-                  onBackToHome={handleBackHome}
-                  onNewPost={handleNewPost}
-                  onEditPost={handleEditPost}
-                  onDuplicatePost={(post) => void handleDuplicatePost(post)}
-                  onDeletePost={(id) => void handleDeletePost(id)}
-                  onStatusChange={(id, status) => void handleStatusChange(id, status)}
-                  onToggleFeatured={(id, featured) => void handleToggleFeatured(id, featured)}
-                  onViewPost={handleReadDocs}
-                  onUpdateConfig={(cfg) => void handleUpdateConfig(cfg)}
-                  onUpdateCategories={(cats) => void handleUpdateCategories(cats)}
-                  onImportPosts={(p, c, m) => void handleImportPosts(p, c, m)}
-                  onResetDefaults={() => void handleResetDefaults()}
-                  onNotify={notify}
-                  needsSeed={needsSeed}
-                />
-              )}
+              {view === 'admin' &&
+                (!authReady ? (
+                  <ViewSkeleton />
+                ) : (
+                  <AdminDashboard
+                    user={user}
+                    posts={posts}
+                    categories={categories}
+                    feedbackMap={feedbackMap}
+                    config={config}
+                    theme={theme}
+                    activeTab={adminTab}
+                    onTabChange={setAdminTab}
+                    onRequireSignIn={handleOpenLogin}
+                    onBackToHome={handleBackHome}
+                    onNewPost={handleNewPost}
+                    onEditPost={handleEditPost}
+                    onDuplicatePost={(post) => void handleDuplicatePost(post)}
+                    onDeletePost={(id) => void handleDeletePost(id)}
+                    onStatusChange={(id, status) => void handleStatusChange(id, status)}
+                    onToggleFeatured={(id, featured) => void handleToggleFeatured(id, featured)}
+                    onViewPost={handleReadDocs}
+                    onUpdateConfig={(cfg) => void handleUpdateConfig(cfg)}
+                    onUpdateCategories={(cats) => void handleUpdateCategories(cats)}
+                    onImportPosts={(p, c, m) => void handleImportPosts(p, c, m)}
+                    onResetDefaults={() => void handleResetDefaults()}
+                    onNotify={notify}
+                    needsSeed={needsSeed}
+                    syncingBrain={syncingBrain}
+                  />
+                ))}
             </Suspense>
           )}
         </div>
@@ -667,6 +678,7 @@ export default function App() {
             nextOrder={nextOrder}
             onSave={handleSavePost}
             onPostRestored={handlePostRestored}
+            onNotify={notify}
             onClose={handleCloseEditor}
           />
         </Suspense>

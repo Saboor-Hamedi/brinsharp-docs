@@ -127,7 +127,7 @@ export const DocsView = memo(function DocsView({
       ? readablePosts[activeIndex + 1]
       : null;
 
-  // Sync URL ?doc=<slug>, reset progress bar, and scroll cleanly (honoring #hash if present)
+  // Reset progress bar and scroll cleanly (honoring #hash if present); URL sync handled by App router
   useEffect(() => {
     if (!activePost) return;
     setExportMenuOpen(false);
@@ -137,15 +137,12 @@ export const DocsView = memo(function DocsView({
       progressBarRef.current.style.transform = 'scaleX(0)';
     }
 
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('doc') !== activePost.slug) {
-      params.set('doc', activePost.slug);
-      window.history.replaceState(
-        null,
-        '',
-        `${window.location.pathname}?${params.toString()}${window.location.hash}`
-      );
-    }
+    let cancelled = false;
+    void docsClient.getUserFeedbackVote(activePost.id).then((existingVote) => {
+      if (!cancelled && existingVote !== null) {
+        setVotedIds((prev) => ({ ...prev, [activePost.id]: existingVote }));
+      }
+    });
 
     const hashId = window.location.hash.replace(/^#/, '');
     if (hashId) {
@@ -156,6 +153,9 @@ export const DocsView = memo(function DocsView({
     } else {
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
+    return () => {
+      cancelled = true;
+    };
   }, [activePost?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // GPU-composited scroll progress + rAF-throttled active heading spy (zero re-renders for progress)
@@ -221,7 +221,7 @@ export const DocsView = memo(function DocsView({
 
   const handleCopyPageLink = async () => {
     if (!activePost) return;
-    const url = `${window.location.origin}${window.location.pathname}?doc=${encodeURIComponent(activePost.slug)}`;
+    const url = `${window.location.origin}/docs/${encodeURIComponent(activePost.slug)}`;
     try {
       await navigator.clipboard.writeText(url);
       setLinkCopied(true);
@@ -240,7 +240,7 @@ export const DocsView = memo(function DocsView({
     if (res.ok && res.data?.feedback) {
       onFeedbackUpdated(activePost.id, res.data.feedback);
       setVotedIds((prev) => ({ ...prev, [activePost.id]: helpful }));
-      onNotify('Thanks for your feedback!');
+      onNotify(res.data.alreadyVoted ? 'You already voted on this article.' : 'Thanks for your feedback!');
     } else if (res.error) {
       onNotify(res.error);
     }
@@ -305,10 +305,10 @@ export const DocsView = memo(function DocsView({
     return (
       <div className="mx-auto max-w-3xl px-4 py-24 text-center">
         <h1 className="font-display text-2xl font-semibold text-[var(--text)]">
-          No documentation posts yet
+          No documentation synced yet
         </h1>
         <p className="mt-2 text-sm text-[var(--muted)]">
-          Create your first article from the Admin Console to populate the documentation reader.
+          Sign in as an administrator and click <strong>Sync GitHub</strong> in the Admin Console to load all live documentation from <code className="font-mono text-xs">brain/</code> into Firestore.
         </p>
       </div>
     );

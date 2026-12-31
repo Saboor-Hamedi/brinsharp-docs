@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Columns2, Eye, History, PenLine, Save, Send, X } from 'lucide-react';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import { computeReadTime, computeWordCount, slugify } from '../lib/exporters';
 import { MarkdownRenderer } from '../lib/markdown';
 import { DocCategory, DocPost, DocStatus } from '../types/docs';
-import { LuminaDropdown } from './LuminaDropdown';
-import { ToggleSwitch } from './ToggleSwitch';
+import { ConfirmDialog } from './ConfirmDialog';
+import { EditorMetadataStrip } from './editor/EditorMetadataStrip';
+import { EditorToolbar } from './editor/EditorToolbar';
 import { RevisionsDrawer } from './editor/RevisionsDrawer';
 
 export type SavePostInput = Omit<DocPost, 'id' | 'createdAt' | 'updatedAt'> & {
@@ -20,6 +22,7 @@ interface PostEditorModalProps {
   nextOrder: number;
   onSave: (input: SavePostInput) => Promise<boolean>;
   onPostRestored?: (post: DocPost) => void;
+  onNotify?: (message: string) => void;
   onClose: () => void;
 }
 
@@ -37,16 +40,6 @@ interface DraftSnapshot {
   savedAt: string;
 }
 
-const CODE_LANGS = [
-  { value: 'ts', label: 'TypeScript' },
-  { value: 'rust', label: 'Rust' },
-  { value: 'bash', label: 'Bash' },
-  { value: 'json', label: 'JSON' },
-  { value: 'css', label: 'CSS' },
-  { value: 'html', label: 'HTML' },
-  { value: 'md', label: 'Markdown' },
-];
-
 export function PostEditorModal({
   open,
   post,
@@ -55,6 +48,7 @@ export function PostEditorModal({
   nextOrder,
   onSave,
   onPostRestored,
+  onNotify,
   onClose,
 }: PostEditorModalProps) {
   const [title, setTitle] = useState('');
@@ -73,11 +67,15 @@ export function PostEditorModal({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [draftState, setDraftState] = useState<'idle' | 'saved'>('idle');
   const [recoverableDraft, setRecoverableDraft] = useState<DraftSnapshot | null>(null);
   const [cursorPos, setCursorPos] = useState({ line: 1, col: 1 });
+  const dialogRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useFocusTrap(dialogRef, open && !discardOpen && !historyOpen, false);
 
   const draftKey = `lumina-editor-draft:${post?.id ?? 'new'}`;
 
@@ -87,6 +85,7 @@ export function PostEditorModal({
     setDirty(false);
     setDraftState('idle');
     setHistoryOpen(false);
+    setDiscardOpen(false);
     setRevisionNote('');
 
     if (post) {
@@ -153,7 +152,7 @@ export function PostEditorModal({
         localStorage.setItem(draftKey, JSON.stringify(snap));
         setDraftState('saved');
       } catch {
-        // ignore quota errors
+        // ignore storage quota errors
       }
     }, 650);
     return () => clearTimeout(timer);
@@ -168,6 +167,14 @@ export function PostEditorModal({
     setRecoverableDraft(null);
     setDraftState('idle');
   };
+
+  const requestClose = useCallback(() => {
+    if (dirty && !saving) {
+      setDiscardOpen(true);
+      return;
+    }
+    onClose();
+  }, [dirty, saving, onClose]);
 
   const handleRestoreDraft = () => {
     if (!recoverableDraft) return;
@@ -184,6 +191,7 @@ export function PostEditorModal({
     setSlugTouched(true);
     setDirty(true);
     setRecoverableDraft(null);
+    onNotify?.('Restored local draft.');
   };
 
   const handleSave = async (overrideStatus?: DocStatus) => {
@@ -292,8 +300,8 @@ export function PostEditorModal({
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
         void handleSave();
-      } else if (e.key === 'Escape' && !historyOpen) {
-        onClose();
+      } else if (e.key === 'Escape' && !historyOpen && !discardOpen) {
+        requestClose();
       }
     };
     window.addEventListener('keydown', handleKey);
@@ -310,28 +318,31 @@ export function PostEditorModal({
   const words = computeWordCount(content);
   const readTime = computeReadTime(content);
 
+  const isPreviewOnMobile = viewMode === 'preview';
+
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col bg-[var(--page)]"
+      ref={dialogRef}
+      className="fixed inset-0 z-50 flex h-[100dvh] flex-col bg-[var(--page)]"
       role="dialog"
       aria-modal="true"
       aria-label={post ? 'Edit documentation post' : 'Create documentation post'}
     >
       {/* Top Editor Header */}
-      <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--surface)] px-4 sm:px-6">
-        <div className="flex min-w-0 items-center gap-3">
+      <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--surface)] px-3 sm:gap-3 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Close editor"
-            className="rounded-lg p-1.5 text-[var(--muted)] transition-colors hover:bg-[var(--soft)] hover:text-[var(--text)]"
+            className="grid min-h-[40px] min-w-[40px] shrink-0 place-items-center rounded-lg text-[var(--muted)] transition-colors hover:bg-[var(--soft)] hover:text-[var(--text)] sm:min-h-0 sm:min-w-0 sm:p-1.5"
           >
             <X className="h-4 w-4" />
           </button>
           <span className="truncate font-display text-sm font-semibold text-[var(--text)]">
-            {post ? `Editing: ${post.title}` : 'New Documentation Post'}
+            {post ? post.title : 'New Post'}
           </span>
-          <span className="hidden text-[11px] text-[var(--subtle)] md:inline">
+          <span className="hidden text-[11px] text-[var(--subtle)] xl:inline">
             {dirty
               ? draftState === 'saved'
                 ? 'Draft autosaved locally'
@@ -340,19 +351,20 @@ export function PostEditorModal({
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {post && (
             <button
               type="button"
               onClick={() => setHistoryOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--soft)] px-2.5 py-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:text-[var(--text)]"
+              aria-label="Revision history"
+              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--soft)] px-2.5 py-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:text-[var(--text)] sm:min-h-0 sm:min-w-0"
             >
-              <History className="h-3.5 w-3.5" />
+              <History className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
               <span className="hidden sm:inline">History</span>
             </button>
           )}
 
-          <div className="hidden items-center gap-0.5 rounded-lg border border-[var(--line)] bg-[var(--soft)] p-1 md:flex">
+          <div className="hidden items-center gap-0.5 rounded-lg border border-[var(--line)] bg-[var(--soft)] p-1 lg:flex">
             {[
               { id: 'write', label: 'Write', icon: PenLine },
               { id: 'split', label: 'Split', icon: Columns2 },
@@ -391,35 +403,63 @@ export function PostEditorModal({
             type="button"
             disabled={saving}
             onClick={() => void handleSave(post?.status === 'published' ? undefined : 'published')}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--signal)] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--signal-hot)] disabled:opacity-50"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[var(--signal)] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--signal-hot)] disabled:opacity-50 sm:min-h-0"
           >
             <Send className="h-3.5 w-3.5" />
             <span>
-              {saving ? 'Saving…' : post?.status === 'published' ? 'Save Changes' : 'Publish'}
+              {saving ? 'Saving…' : post?.status === 'published' ? 'Save' : 'Publish'}
             </span>
           </button>
         </div>
       </div>
 
+      {/* Mobile & Tablet Write / Preview Switcher */}
+      <div className="grid shrink-0 grid-cols-2 gap-1 border-b border-[var(--line)] bg-[var(--surface)] px-3 py-2 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setViewMode('write')}
+          className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition-colors ${
+            !isPreviewOnMobile
+              ? 'bg-[var(--signal-soft)] text-[var(--signal)]'
+              : 'text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--text)]'
+          }`}
+        >
+          <PenLine className="h-3.5 w-3.5" />
+          <span>Write</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setViewMode('preview')}
+          className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition-colors ${
+            isPreviewOnMobile
+              ? 'bg-[var(--signal-soft)] text-[var(--signal)]'
+              : 'text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--text)]'
+          }`}
+        >
+          <Eye className="h-3.5 w-3.5" />
+          <span>Preview</span>
+        </button>
+      </div>
+
       {/* Draft Recovery Banner */}
       {recoverableDraft && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/25 bg-amber-500/10 px-4 py-2 text-xs text-amber-900 dark:text-amber-200 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200 sm:px-6">
           <span>
-            Recovered an unsaved local draft from{' '}
+            Recovered draft from{' '}
             {new Date(recoverableDraft.savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.
           </span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleRestoreDraft}
-              className="rounded-md bg-amber-500/20 px-2.5 py-1 font-semibold hover:bg-amber-500/30"
+              className="min-h-[34px] rounded-md bg-amber-500/20 px-2.5 py-1 font-semibold hover:bg-amber-500/30 sm:min-h-0"
             >
               Restore Draft
             </button>
             <button
               type="button"
               onClick={clearLocalDraft}
-              className="rounded-md px-2 py-1 opacity-80 hover:opacity-100"
+              className="min-h-[34px] rounded-md px-2 py-1 opacity-80 hover:opacity-100 sm:min-h-0"
             >
               Discard
             </button>
@@ -427,149 +467,58 @@ export function PostEditorModal({
         </div>
       )}
 
-      {/* Metadata Strip */}
-      <div className="shrink-0 border-b border-[var(--line)] bg-[var(--gallery)] px-4 py-3 sm:px-6">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-3 md:grid-cols-12">
-          <div className="md:col-span-4">
-            <label className="mb-1 block text-[11px] font-medium text-[var(--subtle)]">Title</label>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => {
-                setTitle(e.target.value);
-                setDirty(true);
-                if (!slugTouched) setSlug(slugify(e.target.value));
-              }}
-              placeholder="Article title"
-              className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-sm text-[var(--text)] placeholder:text-[var(--subtle)] focus:border-[var(--signal)] focus:outline-none"
-            />
-          </div>
-
-          <div className="md:col-span-2">
-            <label className="mb-1 block text-[11px] font-medium text-[var(--subtle)]">Slug</label>
-            <input
-              type="text"
-              value={slug}
-              onChange={(e) => {
-                setSlugTouched(true);
-                setDirty(true);
-                setSlug(e.target.value);
-              }}
-              placeholder="url-slug"
-              className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 font-mono text-xs text-[var(--text)] placeholder:text-[var(--subtle)] focus:border-[var(--signal)] focus:outline-none"
-            />
-          </div>
-
-          <div className="md:col-span-2">
-            <label className="mb-1 block text-[11px] font-medium text-[var(--subtle)]">Category</label>
-            <LuminaDropdown
-              ariaLabel="Post category"
-              value={categoryId}
-              onChange={(val) => {
-                setCategoryId(val);
-                setDirty(true);
-              }}
-              fullWidth
-              size="sm"
-              options={categories.map((cat) => ({
-                value: cat.id,
-                label: cat.name,
-                description: cat.description || undefined,
-              }))}
-            />
-          </div>
-
-          <div className="md:col-span-2">
-            <label className="mb-1 block text-[11px] font-medium text-[var(--subtle)]">Status</label>
-            <LuminaDropdown<DocStatus>
-              ariaLabel="Post status"
-              value={status}
-              onChange={(val) => {
-                setStatus(val);
-                setDirty(true);
-              }}
-              fullWidth
-              size="sm"
-              searchable={false}
-              options={[
-                { value: 'published', label: 'Published', swatch: '#34d399', description: 'Visible to everyone' },
-                { value: 'draft', label: 'Draft', swatch: '#fbbf24', description: 'Admin-only preview' },
-                { value: 'archived', label: 'Archived', swatch: '#6a7276', description: 'Kept for reference' },
-              ]}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 md:col-span-2">
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-[var(--subtle)]">Order</label>
-              <input
-                type="number"
-                value={order}
-                onChange={(e) => {
-                  setOrder(Number(e.target.value));
-                  setDirty(true);
-                }}
-                className="tabular-nums w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--text)] focus:border-[var(--signal)] focus:outline-none"
-              />
-            </div>
-            <div className="flex flex-col justify-end pb-1">
-              <ToggleSwitch
-                checked={featured}
-                label="Featured"
-                onChange={(next) => {
-                  setFeatured(next);
-                  setDirty(true);
-                }}
-              />
-            </div>
-          </div>
-
-          <div className="md:col-span-5">
-            <input
-              type="text"
-              value={excerpt}
-              onChange={(e) => {
-                setExcerpt(e.target.value);
-                setDirty(true);
-              }}
-              placeholder="Short summary shown in index and search results..."
-              className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--text)] placeholder:text-[var(--subtle)] focus:border-[var(--signal)] focus:outline-none"
-            />
-          </div>
-
-          <div className="md:col-span-3">
-            <input
-              type="text"
-              value={tagsText}
-              onChange={(e) => {
-                setTagsText(e.target.value);
-                setDirty(true);
-              }}
-              placeholder="Tags (rust, tauri, docs)"
-              className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--text)] placeholder:text-[var(--subtle)] focus:border-[var(--signal)] focus:outline-none"
-            />
-          </div>
-
-          <div className="md:col-span-4">
-            <input
-              type="text"
-              value={revisionNote}
-              onChange={(e) => {
-                setRevisionNote(e.target.value);
-                setDirty(true);
-              }}
-              placeholder="Optional change note (e.g. Updated install commands)"
-              className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--text)] placeholder:text-[var(--subtle)] focus:border-[var(--signal)] focus:outline-none"
-            />
-          </div>
-        </div>
-
-        {error && (
-          <p className="mx-auto mt-2 max-w-7xl text-xs font-medium text-rose-500 dark:text-rose-400">
-            {error}
-          </p>
-        )}
-      </div>
+      {/* Collapsible Metadata Strip */}
+      <EditorMetadataStrip
+        title={title}
+        slug={slug}
+        slugTouched={slugTouched}
+        excerpt={excerpt}
+        categoryId={categoryId}
+        status={status}
+        order={order}
+        featured={featured}
+        tagsText={tagsText}
+        revisionNote={revisionNote}
+        categories={categories}
+        error={error}
+        onTitleChange={(val) => {
+          setTitle(val);
+          setDirty(true);
+        }}
+        onSlugChange={(val) => {
+          setSlugTouched(true);
+          setSlug(val);
+          setDirty(true);
+        }}
+        onExcerptChange={(val) => {
+          setExcerpt(val);
+          setDirty(true);
+        }}
+        onCategoryChange={(val) => {
+          setCategoryId(val);
+          setDirty(true);
+        }}
+        onStatusChange={(val) => {
+          setStatus(val);
+          setDirty(true);
+        }}
+        onOrderChange={(val) => {
+          setOrder(val);
+          setDirty(true);
+        }}
+        onFeaturedChange={(val) => {
+          setFeatured(val);
+          setDirty(true);
+        }}
+        onTagsChange={(val) => {
+          setTagsText(val);
+          setDirty(true);
+        }}
+        onRevisionNoteChange={(val) => {
+          setRevisionNote(val);
+          setDirty(true);
+        }}
+      />
 
       {/* Main Editor / Preview Split */}
       <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-2">
@@ -579,60 +528,11 @@ export function PostEditorModal({
               viewMode === 'write' ? 'lg:col-span-2' : 'lg:border-r'
             }`}
           >
-            {/* Rich Formatting Toolbar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--soft)]/60 px-4 py-1.5">
-              <div className="flex flex-wrap items-center gap-1">
-                {[
-                  { label: 'H2', action: () => insertSnippet('\n## ', '\n', 'Heading') },
-                  { label: 'H3', action: () => insertSnippet('\n### ', '\n', 'Subheading') },
-                  { label: 'Bold', action: () => insertSnippet('**', '**', 'bold text') },
-                  { label: 'Italic', action: () => insertSnippet('*', '*', 'italic text') },
-                  { label: 'Link', action: () => insertSnippet('[', '](https://)', 'link text') },
-                  { label: 'Code', action: () => insertSnippet('`', '`', 'code') },
-                  { label: 'Note', action: () => insertSnippet('\n> **Note:** ', '\n', 'Helpful context') },
-                  { label: 'Tip', action: () => insertSnippet('\n> **Tip:** ', '\n', 'Pro tip') },
-                  { label: 'Warn', action: () => insertSnippet('\n> **Warning:** ', '\n', 'Important caveat') },
-                  { label: 'List', action: () => insertSnippet('\n- ', '\n', 'List item') },
-                  { label: 'Task', action: () => insertSnippet('\n- [ ] ', '\n', 'Checklist item') },
-                  {
-                    label: 'Table',
-                    action: () =>
-                      insertSnippet('\n| Column A | Column B |\n| --- | --- |\n| Value 1 | Value 2 |\n', '', ''),
-                  },
-                  { label: 'HR', action: () => insertSnippet('\n---\n', '', '') },
-                ].map((btn) => (
-                  <button
-                    key={btn.label}
-                    type="button"
-                    onClick={btn.action}
-                    className="rounded px-2 py-1 text-[11px] font-medium text-[var(--muted)] transition-colors hover:bg-[var(--surface-elevated)] hover:text-[var(--text)]"
-                  >
-                    {btn.label}
-                  </button>
-                ))}
-
-                <div className="ml-1 flex items-center gap-1 border-l border-[var(--line)] pl-2">
-                  <div className="w-28">
-                    <LuminaDropdown
-                      ariaLabel="Code block language"
-                      value={codeLang}
-                      onChange={setCodeLang}
-                      size="sm"
-                      fullWidth
-                      searchable={false}
-                      options={CODE_LANGS}
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => insertSnippet(`\n\`\`\`${codeLang}\n`, '\n```\n', 'code')}
-                    className="rounded px-2 py-1 text-[11px] font-medium text-[var(--signal)] transition-colors hover:bg-[var(--signal-soft)]"
-                  >
-                    + Block
-                  </button>
-                </div>
-              </div>
-            </div>
+            <EditorToolbar
+              codeLang={codeLang}
+              onCodeLangChange={setCodeLang}
+              onInsert={insertSnippet}
+            />
 
             <textarea
               ref={textareaRef}
@@ -647,15 +547,27 @@ export function PostEditorModal({
               onKeyDown={handleTextareaKeyDown}
               spellCheck={false}
               placeholder="Write Markdown documentation..."
-              className="min-h-0 flex-1 resize-none bg-[var(--surface)] p-6 font-mono text-[13px] leading-relaxed text-[var(--text)] placeholder:text-[var(--subtle)] focus:outline-none"
+              className="min-h-0 flex-1 resize-none bg-[var(--surface)] p-4 font-mono text-base leading-relaxed text-[var(--text)] placeholder:text-[var(--subtle)] focus:outline-none sm:p-6 sm:text-[13px]"
             />
 
-            {/* Footer Stats Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] bg-[var(--surface)] px-4 py-1.5 font-mono text-[11px] text-[var(--subtle)]">
-              <span className="tabular-nums">
-                {words} words · {readTime} min read · {headingCount} headings · {content.length} chars
+            {/* Footer Stats Bar + Mobile Save Draft */}
+            <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--line)] bg-[var(--surface)] px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] font-mono text-[11px] text-[var(--subtle)] sm:px-4 sm:py-1.5">
+              <span className="tabular-nums truncate">
+                {words}w · {readTime}m read
+                <span className="hidden sm:inline">
+                  {' '}· {headingCount} headings · {content.length} chars
+                </span>
               </span>
-              <span className="tabular-nums">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void handleSave('draft')}
+                className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--soft)] px-3 font-sans text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--line-strong)] disabled:opacity-50 sm:hidden"
+              >
+                <Save className="h-3.5 w-3.5" />
+                <span>Save Draft</span>
+              </button>
+              <span className="tabular-nums hidden sm:inline">
                 Ln {cursorPos.line}, Col {cursorPos.col} · Ctrl+S save · Ctrl+/ view
               </span>
             </div>
@@ -664,11 +576,11 @@ export function PostEditorModal({
 
         {(viewMode === 'preview' || viewMode === 'split') && (
           <div
-            className={`min-h-0 overflow-y-auto bg-[var(--page)] p-6 sm:p-8 ${
+            className={`min-h-0 overflow-y-auto bg-[var(--page)] p-4 sm:p-8 ${
               viewMode === 'preview' ? 'lg:col-span-2' : 'hidden lg:block'
             }`}
           >
-            <div className="mx-auto max-w-3xl">
+            <div className="mx-auto max-w-3xl pb-8">
               <p className="mb-4 text-xs font-medium text-[var(--subtle)]">Live Preview</p>
               <MarkdownRenderer content={content} />
             </div>
@@ -692,6 +604,21 @@ export function PostEditorModal({
           setHistoryOpen(false);
           onPostRestored?.(restored);
         }}
+      />
+
+      <ConfirmDialog
+        open={discardOpen}
+        title="Discard unsaved changes?"
+        description="You have unsaved edits in this document. Leaving now will close the editor — your local recovery draft remains available until saved or discarded."
+        confirmLabel="Discard & Close"
+        cancelLabel="Keep Editing"
+        destructive
+        onConfirm={() => {
+          setDiscardOpen(false);
+          setDirty(false);
+          onClose();
+        }}
+        onCancel={() => setDiscardOpen(false)}
       />
     </div>
   );

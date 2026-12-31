@@ -87,22 +87,23 @@ export function AdminUsersTab({ currentUserId, onNotify }: AdminUsersTabProps) {
 
         <div className="flex items-center gap-2">
           <div className="relative flex-1 sm:flex-none">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--subtle)]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--subtle)] sm:h-3.5 sm:w-3.5" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filter name or email..."
-              className="lumina-focus-ring w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] py-1.5 pl-8 pr-3 text-xs text-[var(--text)] placeholder:text-[var(--subtle)] focus:border-[var(--signal)] sm:w-48"
+              className="lumina-focus-ring min-h-[42px] w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] py-2 pl-9 pr-3 text-base text-[var(--text)] placeholder:text-[var(--subtle)] focus:border-[var(--signal)] sm:min-h-0 sm:w-48 sm:py-1.5 sm:pl-8 sm:text-xs"
             />
           </div>
           <button
             type="button"
             onClick={() => void fetchUsers()}
             disabled={loading}
-            className="lumina-focus-ring inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--soft)] hover:text-[var(--text)] disabled:opacity-50"
+            aria-label="Refresh accounts"
+            className="lumina-focus-ring inline-flex min-h-[42px] min-w-[42px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--soft)] hover:text-[var(--text)] disabled:opacity-50 sm:min-h-0 sm:min-w-0 sm:py-1.5"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-4 w-4 sm:h-3.5 sm:w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">Refresh</span>
           </button>
         </div>
@@ -129,10 +130,10 @@ export function AdminUsersTab({ currentUserId, onNotify }: AdminUsersTabProps) {
             const isSelf = acct.id === currentUserId;
             return (
               <div key={acct.id} className="soothing-card space-y-3 rounded-xl p-4">
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-3">
                     <span
-                      className="grid h-9 w-9 shrink-0 place-items-center rounded-full font-mono text-[10px] font-bold text-[#10141c]"
+                      className="grid h-10 w-10 shrink-0 place-items-center rounded-full font-mono text-[11px] font-bold text-[#10141c]"
                       style={{ backgroundColor: acct.accentColor }}
                     >
                       {getInitials(acct.name)}
@@ -150,13 +151,13 @@ export function AdminUsersTab({ currentUserId, onNotify }: AdminUsersTabProps) {
                       type="button"
                       onClick={() => setDeleteTarget(acct)}
                       aria-label={`Remove ${acct.name}`}
-                      className="rounded-lg p-2 text-[var(--muted)] hover:bg-rose-500/10 hover:text-rose-400"
+                      className="grid min-h-[42px] min-w-[42px] shrink-0 place-items-center rounded-lg text-[var(--muted)] hover:bg-rose-500/10 hover:text-rose-400"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
                   )}
                 </div>
-                <div className="flex items-center justify-between border-t border-[var(--line)] pt-2.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] pt-2.5 text-xs">
                   <span className="tabular-nums text-[var(--subtle)]">
                     Last sign-in {formatDateShort(acct.lastLoginAt)}
                   </span>

@@ -15,6 +15,7 @@ import {
   resolveWallpaperSrc,
 } from '../data/luminaWallpapers';
 import { DropdownPalette } from './LuminaDropdown';
+import { sanitizeHttpUrl } from '../lib/urlSafety';
 
 interface MetaBackgroundBannerProps {
   cover: NoteCoverConfig | null;
@@ -73,17 +74,11 @@ export function MetaBackgroundBanner({
 
   const handleApplyUrl = (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmed = urlInput.trim();
-    if (!trimmed) return;
-    try {
-      const parsed = new URL(trimmed);
-      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return;
-      onChange({ customUrl: parsed.toString(), positionY: 50 });
-      setUrlInput('');
-      setPickerOpen(false);
-    } catch {
-      // Ignore invalid URL
-    }
+    const safe = sanitizeHttpUrl(urlInput, '');
+    if (!safe) return;
+    onChange({ customUrl: safe, positionY: 50 });
+    setUrlInput('');
+    setPickerOpen(false);
   };
 
   const handleFileUpload = (file?: File) => {

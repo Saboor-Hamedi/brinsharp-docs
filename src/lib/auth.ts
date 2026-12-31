@@ -1,11 +1,15 @@
 import {
+  createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
+  updateProfile as updateFirebaseProfile,
   type User as FirebaseUser,
 } from 'firebase/auth';
 import {
-  Timestamp,
   addDoc,
   collection,
   deleteDoc,
@@ -33,11 +37,31 @@ import {
   BOOTSTRAPPED_ADMIN_EMAIL,
   OperationType,
   auth,
+  createGoogleProvider,
   db,
   formatFirebaseQuotaMessage,
-  googleProvider,
   handleFirestoreError,
 } from './firebase';
+import { mapFirebaseAuthError } from './authErrors';
+import { logClientError } from './errorLog';
+import {
+  loadRememberedGoogleAccount,
+  saveLastGoogleHint,
+  saveLastPasswordProvider,
+  type RememberedGoogleAccount,
+} from './authHints';
+import {
+  AVATAR_ACCENTS,
+  cleanText,
+  getInitials,
+  isValidEmail,
+  loadGuestBookmarks,
+  saveGuestBookmarks,
+  toIso,
+} from './authUtils';
+
+export { AVATAR_ACCENTS, getInitials, isValidEmail, loadGuestBookmarks, saveGuestBookmarks };
+export type { RememberedGoogleAccount };
 
 export interface PasswordRule {
   id: string;
@@ -63,60 +87,6 @@ export interface SessionPayload {
   bookmarks: string[];
 }
 
-const GUEST_BOOKMARKS_KEY = 'lumina-docs-bookmarks-v1:guest';
-
-export const AVATAR_ACCENTS = [
-  { value: '#47c99f', label: 'Sage Emerald' },
-  { value: '#7aa2f7', label: 'Cobalt Sky' },
-  { value: '#a78bfa', label: 'Soft Violet' },
-  { value: '#56b6c2', label: 'Glacier Teal' },
-  { value: '#e5b567', label: 'Warm Amber' },
-  { value: '#e07a96', label: 'Dusty Rose' },
-];
-
-export function isValidEmail(email: string): boolean {
-  const trimmed = email.trim();
-  return trimmed.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed);
-}
-
-export function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'L';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
-export function loadGuestBookmarks(): string[] {
-  try {
-    const raw = localStorage.getItem(GUEST_BOOKMARKS_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed)
-      ? parsed.filter((id): id is string => typeof id === 'string')
-      : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveGuestBookmarks(postIds: string[]): void {
-  try {
-    localStorage.setItem(GUEST_BOOKMARKS_KEY, JSON.stringify(postIds.slice(0, 200)));
-  } catch {
-    // ignore storage quota errors
-  }
-}
-
-function toIso(value: unknown): string {
-  if (value instanceof Timestamp) return value.toDate().toISOString();
-  if (typeof value === 'string' && value.trim()) return value;
-  return new Date().toISOString();
-}
-
-function cleanText(raw: string | null | undefined, max: number, fallback: string): string {
-  const trimmed = (raw ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
-  return (trimmed || fallback).slice(0, max);
-}
 
 /**
  * Firebase Auth + Cloud Firestore AuthClient.
@@ -127,6 +97,7 @@ export class AuthClient {
   #user: SafeUser | null = null;
   #bookmarks: string[] = [];
   #authReady = false;
+  #popupInFlight = false;
   #listeners: Set<(user: SafeUser | null, bookmarks: string[], ready: boolean) => void> = new Set();
   #readyPromise: Promise<void>;
   #resolveReady!: () => void;
@@ -168,7 +139,26 @@ export class AuthClient {
       return;
     }
 
-    const userPath = `users/${fbUser.uid}`;
+    // Firestore rules require email_verified == true before reading or writing /users/{uid}
+    if (!fbUser.emailVerified) {
+      this.#user = {
+        id: fbUser.uid,
+        name: cleanText(fbUser.displayName ?? fbUser.email.split('@')[0], 60, 'Reader'),
+        email: fbUser.email,
+        role: 'Unverified Email',
+        accessRole: 'member',
+        bio: '',
+        accentColor: AVATAR_ACCENTS[0].value,
+        createdAt: new Date().toISOString(),
+        lastLoginAt: new Date().toISOString(),
+      };
+      this.#bookmarks = loadGuestBookmarks();
+      this.#authReady = true;
+      this.#resolveReady();
+      this.#emit();
+      return;
+    }
+
     const userRef = doc(db, 'users', fbUser.uid);
     const isAdmin = await this.#resolveIsAdmin(fbUser);
 
@@ -207,7 +197,7 @@ export class AuthClient {
         const storedBookmarks = Array.isArray(data.bookmarks)
           ? data.bookmarks.filter((id): id is string => typeof id === 'string').slice(0, 200)
           : [];
-        const effectiveAdmin = isAdmin || data.accessRole === 'admin';
+        const effectiveAdmin = isAdmin;
         this.#user = {
           id: fbUser.uid,
           name: typeof data.name === 'string' ? data.name : 'Reader',
@@ -274,6 +264,17 @@ export class AuthClient {
     return Date.now() + 60 * 60 * 1000;
   }
 
+  public getRememberedGoogleAccount(): RememberedGoogleAccount | null {
+    return loadRememberedGoogleAccount();
+  }
+
+  public getAuthProviderLabel(): string {
+    const providerIds = auth.currentUser?.providerData?.map((p) => p.providerId) ?? [];
+    if (providerIds.includes('google.com')) return 'Google Sign-In';
+    if (providerIds.includes('password')) return 'Email & Password';
+    return 'Firebase Auth';
+  }
+
   public subscribe(
     listener: (user: SafeUser | null, bookmarks: string[], ready: boolean) => void
   ): () => void {
@@ -294,9 +295,32 @@ export class AuthClient {
     };
   }
 
-  public async loginWithGoogle(): Promise<AuthApiResult<SessionPayload>> {
+  public async loginWithGoogle(options?: {
+    forceAccountPicker?: boolean;
+  }): Promise<AuthApiResult<SessionPayload>> {
+    if (!options?.forceAccountPicker && auth.currentUser?.email) {
+      await this.#syncFirebaseUser(auth.currentUser);
+      if (this.#user) {
+        saveLastGoogleHint(auth.currentUser.email, auth.currentUser.displayName ?? '');
+        return { ok: true, data: { user: this.#user, bookmarks: [...this.#bookmarks] } };
+      }
+    }
+    if (this.#popupInFlight) {
+      return { ok: false, error: 'A sign-in window is already open. Please finish signing in there.' };
+    }
+    const remembered = options?.forceAccountPicker ? null : loadRememberedGoogleAccount();
+    const provider = createGoogleProvider({
+      loginHint: remembered?.email,
+      forceAccountPicker: options?.forceAccountPicker,
+    });
+    const priorUid = auth.currentUser?.uid ?? null;
+    this.#popupInFlight = true;
     try {
-      const cred = await signInWithPopup(auth, googleProvider);
+      // Must be called synchronously before any await to preserve the browser user gesture.
+      const cred = await signInWithPopup(auth, provider);
+      if (cred.user.email) {
+        saveLastGoogleHint(cred.user.email, cred.user.displayName ?? '');
+      }
       await this.#syncFirebaseUser(cred.user);
       if (!this.#user) {
         return { ok: false, error: 'Unable to initialize your account profile.' };
@@ -312,13 +336,89 @@ export class AuthClient {
       return { ok: true, data: { user: this.#user, bookmarks: [...this.#bookmarks] } };
     } catch (error) {
       const code = (error as { code?: string })?.code ?? '';
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        return { ok: false, error: 'Sign-in window was closed before finishing.' };
+      // Recover if credentials landed via OAuth before the browser severed the popup handle.
+      if (
+        (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') &&
+        auth.currentUser?.email &&
+        auth.currentUser.uid !== priorUid
+      ) {
+        saveLastGoogleHint(auth.currentUser.email, auth.currentUser.displayName ?? '');
+        await this.#syncFirebaseUser(auth.currentUser);
+        if (this.#user) {
+          return { ok: true, data: { user: this.#user, bookmarks: [...this.#bookmarks] } };
+        }
       }
-      if (code === 'auth/popup-blocked') {
-        return { ok: false, error: 'Your browser blocked the sign-in popup. Please allow popups and try again.' };
+      logClientError('auth.googlePopup', error, code || undefined);
+      return { ok: false, error: mapFirebaseAuthError(error, 'Unable to sign in with Google.') };
+    } finally {
+      this.#popupInFlight = false;
+    }
+  }
+
+  public async loginWithEmail(
+    email: string,
+    password: string
+  ): Promise<AuthApiResult<SessionPayload & { needsVerification?: boolean }>> {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!isValidEmail(cleanEmail)) return { ok: false, error: 'Please enter a valid email address.' };
+    if (!password) return { ok: false, error: 'Please enter your password.' };
+    try {
+      const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
+      saveLastPasswordProvider();
+      await this.#syncFirebaseUser(cred.user);
+      if (!this.#user) return { ok: false, error: 'Unable to initialize your account profile.' };
+      if (!cred.user.emailVerified) {
+        return {
+          ok: true,
+          data: { user: this.#user, bookmarks: [...this.#bookmarks], needsVerification: true },
+        };
       }
-      return { ok: false, error: error instanceof Error ? error.message : 'Unable to sign in with Google.' };
+      return { ok: true, data: { user: this.#user, bookmarks: [...this.#bookmarks] } };
+    } catch (error) {
+      return { ok: false, error: mapFirebaseAuthError(error, 'Unable to sign in with email.') };
+    }
+  }
+
+  public async registerWithEmail(
+    name: string,
+    email: string,
+    password: string
+  ): Promise<AuthApiResult<{ verificationSent: boolean; email: string }>> {
+    const cleanName = cleanText(name, 60, '');
+    const cleanEmail = email.trim().toLowerCase();
+    if (cleanName.length < 2) return { ok: false, error: 'Name must be at least 2 characters.' };
+    if (!isValidEmail(cleanEmail)) return { ok: false, error: 'Please enter a valid email address.' };
+    if (password.length < 8) return { ok: false, error: 'Password must be at least 8 characters.' };
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+      saveLastPasswordProvider();
+      await updateFirebaseProfile(cred.user, { displayName: cleanName }).catch(() => {});
+      await sendEmailVerification(cred.user).catch(() => {});
+      await this.#syncFirebaseUser(cred.user);
+      return { ok: true, data: { verificationSent: true, email: cleanEmail } };
+    } catch (error) {
+      return { ok: false, error: mapFirebaseAuthError(error, 'Unable to create your account.') };
+    }
+  }
+
+  public async sendPasswordReset(email: string): Promise<AuthApiResult<{ sent: boolean }>> {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!isValidEmail(cleanEmail)) return { ok: false, error: 'Please enter a valid email address.' };
+    try {
+      await sendPasswordResetEmail(auth, cleanEmail);
+      return { ok: true, data: { sent: true } };
+    } catch (error) {
+      return { ok: false, error: mapFirebaseAuthError(error, 'Unable to send reset email.') };
+    }
+  }
+
+  public async resendVerificationEmail(): Promise<AuthApiResult<{ sent: boolean }>> {
+    if (!auth.currentUser) return { ok: false, error: 'Please sign in first.' };
+    try {
+      await sendEmailVerification(auth.currentUser);
+      return { ok: true, data: { sent: true } };
+    } catch (error) {
+      return { ok: false, error: mapFirebaseAuthError(error, 'Unable to send verification email.') };
     }
   }
 
@@ -523,7 +623,7 @@ export class AuthClient {
         sessions: [
           {
             jti: 'firebase-current',
-            device: 'Google Sign-In (Firebase Auth)',
+            device: `${this.getAuthProviderLabel()} (Firebase Auth)`,
             ip: 'managed',
             createdAt: this.#user.lastLoginAt || nowIso,
             lastSeenAt: nowIso,

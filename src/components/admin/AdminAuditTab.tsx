@@ -50,8 +50,8 @@ export function AdminAuditTab({ onNotify }: { onNotify: (msg: string) => void })
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--line)] bg-[var(--soft)] p-1">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <div className="grid flex-1 grid-cols-3 items-center gap-0.5 rounded-lg border border-[var(--line)] bg-[var(--soft)] p-1 sm:inline-flex sm:flex-none">
             {(
               [
                 { id: 'all', label: 'All' },
@@ -63,7 +63,7 @@ export function AdminAuditTab({ onNotify }: { onNotify: (msg: string) => void })
                 key={item.id}
                 type="button"
                 onClick={() => setFilter(item.id)}
-                className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
+                className={`min-h-[36px] rounded-md px-3 py-1.5 text-center text-xs font-medium transition-colors sm:min-h-0 sm:py-1 ${
                   filter === item.id
                     ? 'bg-[var(--surface-elevated)] text-[var(--text)] shadow-sm'
                     : 'text-[var(--muted)] hover:text-[var(--text)]'
@@ -80,9 +80,9 @@ export function AdminAuditTab({ onNotify }: { onNotify: (msg: string) => void })
               onNotify('Activity log refreshed.');
             }}
             aria-label="Refresh activity log"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:text-[var(--text)]"
+            className="inline-flex min-h-[42px] min-w-[42px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:text-[var(--text)] sm:min-h-0 sm:min-w-0 sm:py-1.5"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-4 w-4 sm:h-3.5 sm:w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">Refresh</span>
           </button>
         </div>
@@ -111,7 +111,7 @@ export function AdminAuditTab({ onNotify }: { onNotify: (msg: string) => void })
               const isFailure = ev.action === 'login_failed';
               return (
                 <div key={ev.id} className="space-y-1.5 px-4 py-3.5 text-xs">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                     <span
                       className={`inline-flex items-center gap-1 font-medium ${
                         isFailure
@@ -121,16 +121,16 @@ export function AdminAuditTab({ onNotify }: { onNotify: (msg: string) => void })
                           : 'text-sky-400'
                       }`}
                     >
-                      {isAuth ? <Shield className="h-3 w-3" /> : <FileText className="h-3 w-3" />}
-                      <span>{ev.actorName}</span>
+                      {isAuth ? <Shield className="h-3 w-3 shrink-0" /> : <FileText className="h-3 w-3 shrink-0" />}
+                      <span className="break-words">{ev.actorName}</span>
                     </span>
                     <span className="tabular-nums text-[var(--subtle)]">
                       {formatAuditTime(ev.timestamp)}
                     </span>
                   </div>
-                  <p className="text-[var(--muted)]">{ev.summary}</p>
+                  <p className="break-words leading-relaxed text-[var(--muted)]">{ev.summary}</p>
                   {ev.target && (
-                    <p className="truncate font-mono text-[11px] text-[var(--subtle)]">{ev.target}</p>
+                    <p className="break-all font-mono text-[11px] text-[var(--subtle)]">{ev.target}</p>
                   )}
                 </div>
               );

@@ -196,9 +196,9 @@ export function ExportCenter({
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       {/* Scope Controls */}
-      <div className="flex flex-col gap-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div>
           <h2 className="font-display text-base font-semibold text-[var(--text)]">
             Export Scope
@@ -208,18 +208,18 @@ export function ExportCenter({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
           <ToggleSwitch
             checked={includeUnpublished}
             onChange={setIncludeUnpublished}
             label="Include drafts & archived"
           />
 
-          <div className="flex items-center gap-1 rounded-lg border border-[var(--line)] bg-[var(--soft)] p-1">
+          <div className="grid w-full grid-cols-2 items-center gap-1 rounded-lg border border-[var(--line)] bg-[var(--soft)] p-1 sm:flex sm:w-auto">
             <button
               type="button"
               onClick={() => setHtmlTheme('light')}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+              className={`min-h-[36px] rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors sm:min-h-0 sm:py-1 ${
                 htmlTheme === 'light'
                   ? 'bg-[var(--surface-elevated)] text-[var(--text)] shadow-sm'
                   : 'text-[var(--muted)] hover:text-[var(--text)]'
@@ -230,7 +230,7 @@ export function ExportCenter({
             <button
               type="button"
               onClick={() => setHtmlTheme('dark')}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+              className={`min-h-[36px] rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors sm:min-h-0 sm:py-1 ${
                 htmlTheme === 'dark'
                   ? 'bg-[var(--surface-elevated)] text-[var(--text)] shadow-sm'
                   : 'text-[var(--muted)] hover:text-[var(--text)]'
@@ -243,17 +243,17 @@ export function ExportCenter({
       </div>
 
       {/* Export Grid */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2">
         {exportOptions.map((opt) => {
           const Icon = opt.icon;
           return (
             <div
               key={opt.id}
-              className="lumina-card-hover flex flex-col justify-between rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5"
+              className="lumina-card-hover flex flex-col justify-between rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-5"
             >
               <div>
                 <div className="flex items-center gap-2.5">
-                  <Icon className="h-4 w-4 text-[var(--signal)]" />
+                  <Icon className="h-4 w-4 shrink-0 text-[var(--signal)]" />
                   <h3 className="font-display text-sm font-semibold text-[var(--text)]">
                     {opt.title}
                   </h3>
@@ -262,12 +262,12 @@ export function ExportCenter({
                   {opt.description}
                 </p>
               </div>
-              <div className="mt-5 flex flex-wrap items-center gap-2">
+              <div className="mt-4 flex flex-col gap-2 sm:mt-5 sm:flex-row sm:flex-wrap sm:items-center">
                 <button
                   type="button"
                   disabled={exportPosts.length === 0 || (opt.id === 'zip' && zipLoading)}
                   onClick={opt.onClick}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--signal)] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--signal-hot)] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg bg-[var(--signal)] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--signal-hot)] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 sm:w-auto"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>{opt.actionLabel}</span>
@@ -277,7 +277,7 @@ export function ExportCenter({
                     type="button"
                     disabled={exportPosts.length === 0}
                     onClick={opt.secondary.onClick}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line-strong)] bg-[var(--soft)] px-3 py-2 text-xs font-medium text-[var(--text)] transition-colors hover:bg-[var(--surface-elevated)]"
+                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--line-strong)] bg-[var(--soft)] px-3 py-2 text-xs font-medium text-[var(--text)] transition-colors hover:bg-[var(--surface-elevated)] sm:min-h-0 sm:w-auto"
                   >
                     <opt.secondary.icon className="h-3.5 w-3.5" />
                     <span>{opt.secondary.label}</span>
@@ -290,8 +290,8 @@ export function ExportCenter({
       </div>
 
       {/* Import / Restore Section */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 lg:col-span-2">
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-3">
+        <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-5 lg:col-span-2">
           <h3 className="font-display text-sm font-semibold text-[var(--text)]">
             Import JSON Backup
           </h3>
@@ -299,12 +299,12 @@ export function ExportCenter({
             Restore a previously exported <code className="font-mono">.json</code> archive. Files are schema-validated before touching your workspace.
           </p>
 
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <div className="inline-flex items-center gap-1 rounded-lg border border-[var(--line)] bg-[var(--soft)] p-1">
+          <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+            <div className="grid w-full grid-cols-2 items-center gap-1 rounded-lg border border-[var(--line)] bg-[var(--soft)] p-1 sm:inline-flex sm:w-auto">
               <button
                 type="button"
                 onClick={() => setImportMode('merge')}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                className={`min-h-[36px] rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors sm:min-h-0 sm:py-1 ${
                   importMode === 'merge'
                     ? 'bg-[var(--surface-elevated)] text-[var(--text)] shadow-sm'
                     : 'text-[var(--muted)] hover:text-[var(--text)]'
@@ -315,7 +315,7 @@ export function ExportCenter({
               <button
                 type="button"
                 onClick={() => setImportMode('replace')}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                className={`min-h-[36px] rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors sm:min-h-0 sm:py-1 ${
                   importMode === 'replace'
                     ? 'bg-[var(--surface-elevated)] text-[var(--text)] shadow-sm'
                     : 'text-[var(--muted)] hover:text-[var(--text)]'
@@ -335,7 +335,7 @@ export function ExportCenter({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line-strong)] bg-[var(--soft)] px-3.5 py-2 text-xs font-medium text-[var(--text)] transition-colors hover:bg-[var(--surface-elevated)]"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--line-strong)] bg-[var(--soft)] px-3.5 py-2 text-xs font-medium text-[var(--text)] transition-colors hover:bg-[var(--surface-elevated)] sm:min-h-0 sm:w-auto"
             >
               <Upload className="h-3.5 w-3.5" />
               <span>Choose JSON File</span>
@@ -349,22 +349,22 @@ export function ExportCenter({
           )}
         </div>
 
-        <div className="flex flex-col justify-between rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5">
+        <div className="flex flex-col justify-between rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-5">
           <div>
             <h3 className="font-display text-sm font-semibold text-[var(--text)]">
-              Reset Workspace
+              Sync from GitHub brain/
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
-              Restore the original seeded Lumina documentation suite and default settings.
+              Pull every live guide from <code className="font-mono">Saboor-Hamedi/lumina/tree/master/brain</code> into Firestore and remove stale docs not in <code className="font-mono">brain/</code>.
             </p>
           </div>
           <button
             type="button"
             onClick={() => setResetDialogOpen(true)}
-            className="mt-4 inline-flex items-center justify-center gap-1.5 self-start rounded-lg border border-red-500/30 bg-red-500/5 px-3.5 py-2 text-xs font-medium text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400"
+            className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/5 px-3.5 py-2 text-xs font-medium text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400 sm:min-h-0 sm:w-auto sm:self-start"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            <span>Reset to Defaults</span>
+            <span>Sync &amp; Clean Database</span>
           </button>
         </div>
       </div>
@@ -395,14 +395,13 @@ export function ExportCenter({
 
       <ConfirmDialog
         open={resetDialogOpen}
-        title="Reset to default Lumina docs?"
-        description="This overwrites all local edits, custom posts, and settings with the original seeded Lumina documentation. Export a JSON backup first if you want to keep your changes."
-        confirmLabel="Reset Workspace"
+        title="Sync docs from GitHub brain/?"
+        description="This fetches all live Markdown files from Saboor-Hamedi/lumina/tree/master/brain, writes them to Firestore, and deletes any stale docs no longer in brain/. Export a JSON backup first if you have custom posts to keep."
+        confirmLabel="Sync & Clean"
         destructive
         onConfirm={() => {
           onResetDefaults();
           setResetDialogOpen(false);
-          onNotify('Restored default Lumina documentation.');
         }}
         onCancel={() => setResetDialogOpen(false)}
       />

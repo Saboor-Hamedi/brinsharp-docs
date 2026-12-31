@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ShieldCheck, Trash2 } from 'lucide-react';
 import { slugify } from '../../lib/exporters';
+import { sanitizeHttpUrl } from '../../lib/urlSafety';
 import { DocCategory, DocPost, SiteConfig } from '../../types/docs';
 
 interface AdminSettingsTabProps {
@@ -41,14 +42,19 @@ export function AdminSettingsTab({
 
   const handleSaveSettings = (e: React.FormEvent) => {
     e.preventDefault();
+    const rawRepo = repoUrl.trim();
+    const safeRepo = rawRepo ? sanitizeHttpUrl(rawRepo, '') : '';
+    if (rawRepo && !safeRepo) {
+      onNotify('Repository URL must start with https:// or http://.');
+      return;
+    }
     onUpdateConfig({
       ...config,
       siteName: siteName.trim() || 'Lumina',
       tagline: tagline.trim(),
-      repoUrl: repoUrl.trim(),
+      repoUrl: safeRepo,
       adminName: adminName.trim() || 'Admin',
     });
-    onNotify('Site settings saved.');
   };
 
   const handleAddCategory = (e: React.FormEvent) => {
@@ -73,7 +79,7 @@ export function AdminSettingsTab({
       {/* Site Metadata */}
       <form
         onSubmit={handleSaveSettings}
-        className="space-y-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 lg:col-span-7"
+        className="space-y-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-6 lg:col-span-7"
       >
         <h2 className="font-display text-base font-semibold text-[var(--text)]">
           Site Metadata
@@ -81,69 +87,71 @@ export function AdminSettingsTab({
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">
+            <label className="mb-1.5 block text-xs font-medium text-[var(--muted)]">
               Site Name
             </label>
             <input
               type="text"
               value={siteName}
               onChange={(e) => setSiteName(e.target.value)}
-              className="w-full rounded-lg border border-[var(--line)] bg-[var(--soft)] px-3 py-2 text-sm text-[var(--text)] focus:border-[var(--signal)] focus:outline-none"
+              className="min-h-[44px] w-full rounded-lg border border-[var(--line)] bg-[var(--soft)] px-3 py-2 text-base text-[var(--text)] focus:border-[var(--signal)] focus:outline-none sm:min-h-0 sm:text-sm"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">
+            <label className="mb-1.5 block text-xs font-medium text-[var(--muted)]">
               Admin Display Name
             </label>
             <input
               type="text"
               value={adminName}
               onChange={(e) => setAdminName(e.target.value)}
-              className="w-full rounded-lg border border-[var(--line)] bg-[var(--soft)] px-3 py-2 text-sm text-[var(--text)] focus:border-[var(--signal)] focus:outline-none"
+              className="min-h-[44px] w-full rounded-lg border border-[var(--line)] bg-[var(--soft)] px-3 py-2 text-base text-[var(--text)] focus:border-[var(--signal)] focus:outline-none sm:min-h-0 sm:text-sm"
             />
           </div>
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[var(--muted)]">
+          <label className="mb-1.5 block text-xs font-medium text-[var(--muted)]">
             Repository URL
           </label>
           <input
             type="url"
             value={repoUrl}
             onChange={(e) => setRepoUrl(e.target.value)}
-            className="w-full rounded-lg border border-[var(--line)] bg-[var(--soft)] px-3 py-2 font-mono text-xs text-[var(--text)] focus:border-[var(--signal)] focus:outline-none"
+            className="min-h-[44px] w-full rounded-lg border border-[var(--line)] bg-[var(--soft)] px-3 py-2 font-mono text-base text-[var(--text)] focus:border-[var(--signal)] focus:outline-none sm:min-h-0 sm:text-xs"
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[var(--muted)]">
+          <label className="mb-1.5 block text-xs font-medium text-[var(--muted)]">
             Tagline
           </label>
           <textarea
             rows={3}
             value={tagline}
             onChange={(e) => setTagline(e.target.value)}
-            className="w-full resize-none rounded-lg border border-[var(--line)] bg-[var(--soft)] px-3 py-2 text-sm text-[var(--text)] focus:border-[var(--signal)] focus:outline-none"
+            className="w-full resize-none rounded-lg border border-[var(--line)] bg-[var(--soft)] px-3 py-2.5 text-base text-[var(--text)] focus:border-[var(--signal)] focus:outline-none sm:py-2 sm:text-sm"
           />
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
           <button
             type="submit"
             disabled={!isDirty}
-            className="lumina-focus-ring rounded-lg bg-[var(--signal)] px-4 py-2 text-xs font-semibold text-white transition-opacity hover:bg-[var(--signal-hot)] disabled:cursor-not-allowed disabled:opacity-45"
+            className="lumina-focus-ring min-h-[44px] w-full rounded-lg bg-[var(--signal)] px-4 py-2 text-xs font-semibold text-white transition-opacity hover:bg-[var(--signal-hot)] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-0 sm:w-auto"
           >
             {isDirty ? 'Save Settings' : 'All Changes Saved'}
           </button>
           {isDirty && (
-            <span className="text-[11px] text-[var(--subtle)]">Unsaved changes</span>
+            <span className="text-center text-[11px] text-[var(--subtle)] sm:text-left">
+              Unsaved changes
+            </span>
           )}
         </div>
 
         {/* Social Share / OpenGraph Meta Card Preview */}
         <div className="border-t border-[var(--line)] pt-5">
-          <div className="mb-2.5 flex items-center justify-between gap-2">
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[var(--text)]">
               Social Share Card (OpenGraph)
             </span>
@@ -172,7 +180,7 @@ export function AdminSettingsTab({
 
       {/* Right column: Categories + Active Security Protections */}
       <div className="space-y-6 lg:col-span-5">
-        <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6">
+        <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-6">
           <h2 className="font-display text-base font-semibold text-[var(--text)]">
             Categories
           </h2>
@@ -182,10 +190,10 @@ export function AdminSettingsTab({
               return (
                 <li
                   key={cat.id}
-                  className="flex items-center justify-between py-2 text-xs text-[var(--muted)]"
+                  className="flex min-h-[44px] items-center justify-between gap-2 py-2 text-xs text-[var(--muted)] sm:min-h-0"
                 >
-                  <span>{cat.name}</span>
-                  <div className="flex items-center gap-2.5">
+                  <span className="truncate">{cat.name}</span>
+                  <div className="flex shrink-0 items-center gap-2">
                     <span className="tabular-nums text-[var(--subtle)]">
                       {count} {count === 1 ? 'post' : 'posts'}
                     </span>
@@ -197,9 +205,9 @@ export function AdminSettingsTab({
                           onNotify(`Removed empty category "${cat.name}".`);
                         }}
                         aria-label={`Remove ${cat.name}`}
-                        className="text-[var(--subtle)] transition-colors hover:text-red-600 dark:hover:text-red-400"
+                        className="grid min-h-[38px] min-w-[38px] place-items-center rounded-lg text-[var(--subtle)] transition-colors hover:bg-rose-500/10 hover:text-red-600 dark:hover:text-red-400 sm:min-h-0 sm:min-w-0 sm:p-1"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                       </button>
                     )}
                   </div>
@@ -213,18 +221,18 @@ export function AdminSettingsTab({
               value={newCategoryName}
               onChange={(e) => setNewCategoryName(e.target.value)}
               placeholder="New category name"
-              className="min-w-0 flex-1 rounded-lg border border-[var(--line)] bg-[var(--soft)] px-3 py-1.5 text-xs text-[var(--text)] placeholder:text-[var(--subtle)] focus:border-[var(--signal)] focus:outline-none"
+              className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-[var(--line)] bg-[var(--soft)] px-3 py-2 text-base text-[var(--text)] placeholder:text-[var(--subtle)] focus:border-[var(--signal)] focus:outline-none sm:min-h-0 sm:py-1.5 sm:text-xs"
             />
             <button
               type="submit"
-              className="whitespace-nowrap rounded-lg border border-[var(--line-strong)] bg-[var(--surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text)] transition-colors hover:bg-[var(--soft)]"
+              className="min-h-[44px] whitespace-nowrap rounded-lg border border-[var(--line-strong)] bg-[var(--surface-elevated)] px-4 py-2 text-xs font-medium text-[var(--text)] transition-colors hover:bg-[var(--soft)] sm:min-h-0 sm:px-3 sm:py-1.5"
             >
               Add
             </button>
           </form>
         </div>
 
-        <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6">
+        <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-6">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-[var(--signal)]" />
             <h2 className="font-display text-base font-semibold text-[var(--text)]">

@@ -1,6 +1,7 @@
 import React, { memo, useMemo, useState } from 'react';
 import { Check, Copy, Link2 } from 'lucide-react';
 import { slugify } from './exporters';
+import { sanitizeLinkUrl } from './urlSafety';
 
 const HeadingAnchor = memo(function HeadingAnchor({ id }: { id: string }) {
   const [copied, setCopied] = useState(false);
@@ -31,14 +32,7 @@ const HeadingAnchor = memo(function HeadingAnchor({ id }: { id: string }) {
 });
 
 function isSafeUrl(url: string): boolean {
-  const trimmed = url.trim();
-  if (trimmed.startsWith('#') || trimmed.startsWith('/')) return true;
-  try {
-    const parsed = new URL(trimmed);
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:' || parsed.protocol === 'mailto:';
-  } catch {
-    return false;
-  }
+  return sanitizeLinkUrl(url) !== null;
 }
 
 const CodeBlock = memo(function CodeBlock({ code, language }: { code: string; language: string }) {

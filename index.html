@@ -9,7 +9,12 @@
       content="Explore Lumina docs, keyboard shortcuts, and an interactive preview of the local-first Tauri 2.0 & Rust workspace with 28 languages and RTL."
     />
     <meta name="author" content="Saboor Hamedi" />
+    <meta
+      name="keywords"
+      content="Lumina, Lumina docs, local-first workspace, Tauri 2.0, Rust desktop app, Markdown notes, infinite canvas, RTL support, 28 languages, keyboard shortcuts, AI diff workflows"
+    />
     <meta name="robots" content="index, follow" />
+    <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f7f6" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#131720" />
 
@@ -23,6 +28,7 @@
 
     <!-- OpenGraph Social Card -->
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:site_name" content="Lumina Documentation" />
     <meta property="og:title" content="Lumina Documentation – Local-First Workspace Docs" />
     <meta
@@ -51,22 +57,71 @@
       content="Lumina Documentation preview showing the crystalline app icon and Paddy Emerald workspace interface"
     />
 
-    <!-- Schema.org Structured Data -->
+    <!-- Schema.org Structured Data Graph -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        "name": "Lumina",
-        "applicationCategory": "ProductivityApplication",
-        "operatingSystem": "macOS, Windows, Linux",
-        "description": "Local-first desktop workspace combining plain Markdown notes, infinite .canvas boards, a ConPTY/PTY shell, AI diff workflows, and 28 languages with RTL support.",
-        "url": "https://github.com/Saboor-Hamedi/lumina",
-        "license": "https://opensource.org/licenses/MIT",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD"
-        }
+        "@graph": [
+          {
+            "@type": "Person",
+            "@id": "https://github.com/Saboor-Hamedi#person",
+            "name": "Saboor Hamedi",
+            "url": "https://github.com/Saboor-Hamedi",
+            "sameAs": ["https://github.com/Saboor-Hamedi/lumina"]
+          },
+          {
+            "@type": "WebSite",
+            "name": "Lumina Documentation",
+            "description": "Official documentation, guides, keyboard shortcuts, and interactive workspace preview for Lumina.",
+            "inLanguage": "en",
+            "author": { "@id": "https://github.com/Saboor-Hamedi#person" }
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "Lumina",
+            "applicationCategory": "ProductivityApplication",
+            "operatingSystem": "macOS, Windows, Linux",
+            "description": "Local-first desktop workspace combining plain Markdown notes, infinite .canvas boards, a ConPTY/PTY shell, AI diff workflows, and 28 languages with RTL support.",
+            "url": "https://github.com/Saboor-Hamedi/lumina",
+            "downloadUrl": "https://github.com/Saboor-Hamedi/lumina/releases",
+            "license": "https://opensource.org/licenses/MIT",
+            "author": { "@id": "https://github.com/Saboor-Hamedi#person" },
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "What is Lumina?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Lumina is a free, open-source, local-first desktop workspace built with Tauri 2.0 and Rust that unites plain Markdown notes, infinite .canvas boards, an integrated terminal, and reviewable AI diff workflows."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does Lumina support multiple languages and RTL layouts?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Lumina supports 28 interface languages including full right-to-left (RTL) layout support for languages such as Persian, Arabic, and Urdu."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Which operating systems does Lumina run on?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Lumina is cross-platform and targets macOS, Windows, and Linux as a lightweight native desktop application powered by Tauri 2.0 and Rust."
+                }
+              }
+            ]
+          }
+        ]
       }
     </script>
 
@@ -78,7 +133,7 @@
       rel="stylesheet"
     />
 
-    <!-- No-flash theme & dynamic canonical URL init -->
+    <!-- No-flash theme & duplicate-safe canonical URL init -->
     <script>
       (function () {
         try {
@@ -90,20 +145,39 @@
             document.documentElement.classList.remove('dark');
           }
           var url = window.location.origin + window.location.pathname;
-          var canonical = document.createElement('link');
-          canonical.rel = 'canonical';
-          canonical.href = url;
-          document.head.appendChild(canonical);
-          var ogUrl = document.createElement('meta');
-          ogUrl.setAttribute('property', 'og:url');
-          ogUrl.content = url;
-          document.head.appendChild(ogUrl);
+          if (!document.querySelector('link[rel="canonical"]')) {
+            var canonical = document.createElement('link');
+            canonical.rel = 'canonical';
+            canonical.href = url;
+            document.head.appendChild(canonical);
+          }
+          if (!document.querySelector('meta[property="og:url"]')) {
+            var ogUrl = document.createElement('meta');
+            ogUrl.setAttribute('property', 'og:url');
+            ogUrl.content = url;
+            document.head.appendChild(ogUrl);
+          }
         } catch (e) {}
       })();
     </script>
   </head>
   <body class="bg-[var(--page)] text-[var(--text)] antialiased selection:bg-[var(--signal)] selection:text-white">
     <div id="root"></div>
+    <noscript>
+      <main style="max-width:720px;margin:48px auto;padding:0 20px;font-family:system-ui,sans-serif;line-height:1.6;">
+        <h1>Lumina Documentation – Local-First Workspace Docs</h1>
+        <p>
+          Explore official Lumina documentation, keyboard shortcuts, and architecture guides for the
+          local-first Tauri 2.0 &amp; Rust desktop workspace featuring Markdown splits, infinite
+          .canvas boards, an integrated terminal, AI diff workflows, and 28 languages with RTL support.
+        </p>
+        <nav aria-label="Primary links">
+          <a href="/docs">Browse Documentation</a> ·
+          <a href="/shortcuts">Keyboard Shortcuts</a> ·
+          <a href="https://github.com/Saboor-Hamedi/lumina">GitHub Repository</a>
+        </nav>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

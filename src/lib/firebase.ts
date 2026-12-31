@@ -1,14 +1,49 @@
 import { initializeApp } from 'firebase/app';
+import { ReCaptchaV3Provider, initializeAppCheck } from 'firebase/app-check';
 import { GoogleAuthProvider, getAuth } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import { getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
+import { logClientError } from './errorLog';
 
 export const firebaseApp = initializeApp(firebaseConfig);
-// Explicit database ID is required for Enterprise / non-default Firestore instances
+
+// Optional Firebase App Check: activated only when VITE_RECAPTCHA_SITE_KEY is configured.
+const appCheckSiteKey = (import.meta.env.VITE_RECAPTCHA_SITE_KEY as string | undefined)?.trim();
+if (appCheckSiteKey && typeof window !== 'undefined') {
+  try {
+    initializeAppCheck(firebaseApp, {
+      provider: new ReCaptchaV3Provider(appCheckSiteKey),
+      isTokenAutoRefreshEnabled: true,
+    });
+  } catch (err) {
+    logClientError('firebase.appCheck', err);
+  }
+}
+
+// Explicit database ID is required for Enterprise / non-default Firestore instances.
 export const db = getFirestore(firebaseApp, firebaseConfig.firestoreDatabaseId);
+// getAuth() configures durable IndexedDB persistence (with localStorage fallback) synchronously.
 export const auth = getAuth(firebaseApp);
+
 export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+export function createGoogleProvider(options?: {
+  loginHint?: string;
+  forceAccountPicker?: boolean;
+}): GoogleAuthProvider {
+  const provider = new GoogleAuthProvider();
+  const params: Record<string, string> = {};
+  if (options?.forceAccountPicker) {
+    params.prompt = 'select_account';
+  }
+  if (options?.loginHint) {
+    params.login_hint = options.loginHint;
+  }
+  if (Object.keys(params).length > 0) {
+    provider.setCustomParameters(params);
+  }
+  return provider;
+}
 
 export const FIREBASE_PROJECT_ID = firebaseConfig.projectId;
 export const FIREBASE_DATABASE_ID = firebaseConfig.firestoreDatabaseId;
@@ -62,7 +97,7 @@ export function handleFirestoreError(
     operationType,
     path,
   };
-  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  logClientError(`firestore.${operationType}`, errInfo.error, path ?? undefined);
   throw new Error(JSON.stringify(errInfo));
 }
 
@@ -77,15 +112,15 @@ export function formatFirebaseQuotaMessage(error: unknown): string | null {
   return null;
 }
 
-// Validate Firestore connectivity once at startup
-async function testConnection(): Promise<void> {
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-    }
+export function formatFirestoreLoadMessage(error: unknown): string {
+  const quota = formatFirebaseQuotaMessage(error);
+  if (quota) return quota;
+  const msg = error instanceof Error ? error.message : String(error);
+  if (msg.includes('permission-denied') || msg.includes('Missing or insufficient permissions')) {
+    return 'Firestore permissions blocked this request. Check deployed security rules and sign-in status.';
   }
+  if (msg.includes('offline') || msg.includes('unavailable') || msg.includes('network')) {
+    return 'Unable to reach Firestore right now. Showing cached content until you reconnect.';
+  }
+  return 'Could not load the latest documentation from Firestore. Showing available fallback content.';
 }
-
-void testConnection();

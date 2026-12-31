@@ -1,5 +1,5 @@
 import { memo, useState } from 'react';
-import { Download, Lock, Plus, ShieldAlert } from 'lucide-react';
+import { Download, Lock, Plus, RefreshCw, ShieldAlert } from 'lucide-react';
 import {
   AdminTab,
   DocCategory,
@@ -45,6 +45,7 @@ interface AdminDashboardProps {
   onResetDefaults: () => void;
   onNotify: (message: string) => void;
   needsSeed?: boolean;
+  syncingBrain?: boolean;
 }
 
 const ADMIN_TABS: { id: AdminTab; label: string }[] = [
@@ -79,6 +80,7 @@ export const AdminDashboard = memo(function AdminDashboard({
   onResetDefaults,
   onNotify,
   needsSeed = false,
+  syncingBrain = false,
 }: AdminDashboardProps) {
   const [deleteTarget, setDeleteTarget] = useState<DocPost | null>(null);
 
@@ -99,7 +101,7 @@ export const AdminDashboard = memo(function AdminDashboard({
           </h1>
           <p className="mt-2 text-xs leading-relaxed text-[var(--muted)]">
             {signedIn
-              ? 'Your account is a standard member. Ask a workspace administrator to grant admin privileges to manage posts and accounts.'
+              ? 'Administrator permissions are required to manage documentation posts and workspace settings.'
               : 'The Admin Console is restricted to authenticated administrators. Please sign in to continue.'}
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
@@ -137,36 +139,51 @@ export const AdminDashboard = memo(function AdminDashboard({
       : 'Settings';
 
   return (
-    <div className="mx-auto max-w-[1360px] px-4 py-8 sm:px-8 lg:px-12 lg:py-12">
-      <div className="flex flex-col gap-4 border-b border-[var(--line)] pb-6 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mx-auto max-w-[1360px] px-4 py-5 pb-12 sm:px-8 sm:py-8 lg:px-12 lg:py-10">
+      <div className="flex items-start justify-between gap-3 border-b border-[var(--line)] pb-4 sm:items-end sm:pb-5">
         <div className="min-w-0">
-          <p className="text-xs text-[var(--subtle)]">Admin / {tabLabel}</p>
-          <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-[var(--text)] sm:text-3xl">
+          <p className="text-[11px] text-[var(--subtle)] sm:text-xs">Admin / {tabLabel}</p>
+          <h1 className="mt-0.5 truncate font-display text-xl font-semibold tracking-tight text-[var(--text)] sm:text-2xl">
             Documentation Console
           </h1>
-          <p className="mt-1 text-sm text-[var(--muted)]">
-            {config.siteName} workspace · Signed in as {user.name}
+          <p className="mt-0.5 truncate text-xs text-[var(--muted)]">
+            {config.siteName} · {user.name}
           </p>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            disabled={syncingBrain}
+            onClick={onResetDefaults}
+            aria-label="Sync docs from GitHub brain/"
+            title="Sync all live docs from GitHub brain/ and remove stale docs"
+            className="lumina-focus-ring inline-flex h-8 w-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--soft)] hover:text-[var(--text)] disabled:opacity-60 sm:h-9 sm:w-auto sm:px-3"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${syncingBrain ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">{syncingBrain ? 'Syncing...' : 'Sync GitHub'}</span>
+          </button>
           {activeTab !== 'export' && (
             <button
               type="button"
               onClick={() => onTabChange('export')}
-              className="lumina-focus-ring inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--soft)] hover:text-[var(--text)]"
+              aria-label="Export & backup"
+              title="Export & backup"
+              className="lumina-focus-ring inline-flex h-8 w-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--soft)] hover:text-[var(--text)] sm:h-9 sm:w-auto sm:px-3"
             >
               <Download className="h-3.5 w-3.5" />
-              <span>Export</span>
+              <span className="hidden sm:inline">Export</span>
             </button>
           )}
           <button
             type="button"
             onClick={onNewPost}
-            className="lumina-focus-ring inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-[var(--signal)] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--signal-hot)]"
+            aria-label="New post"
+            className="lumina-focus-ring inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[var(--signal)] px-2.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--signal-hot)] sm:h-9 sm:px-3.5"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>New Post</span>
+            <span className="sm:hidden">New</span>
+            <span className="hidden sm:inline">New Post</span>
           </button>
         </div>
       </div>
@@ -174,36 +191,39 @@ export const AdminDashboard = memo(function AdminDashboard({
       {needsSeed && (
         <div className="mt-5 flex flex-col gap-3 rounded-xl border border-[var(--signal)]/25 bg-[var(--signal-soft)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs leading-relaxed text-[var(--text)]">
-            Showing starter guides locally. Click <strong>Save Starter Docs to Firestore</strong> to persist categories, posts, and settings to your Firebase database.
+            No documentation found in Firestore yet. Click <strong>Sync from GitHub brain/</strong> to fetch all live Markdown guides directly from the repository and write them to your database.
           </p>
           <button
             type="button"
+            disabled={syncingBrain}
             onClick={onResetDefaults}
-            className="lumina-focus-ring shrink-0 rounded-full bg-[var(--signal)] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--signal-hot)]"
+            className="lumina-focus-ring min-h-[42px] w-full shrink-0 rounded-full bg-[var(--signal)] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--signal-hot)] disabled:opacity-60 sm:min-h-0 sm:w-auto"
           >
-            Save Starter Docs to Firestore
+            {syncingBrain ? 'Syncing from GitHub...' : 'Sync from GitHub brain/'}
           </button>
         </div>
       )}
 
-      <div className="no-scrollbar mt-6 flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-[var(--line)] bg-[var(--soft)] p-1 sm:w-fit">
-        {ADMIN_TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => onTabChange(tab.id)}
-            className={`lumina-focus-ring shrink-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
-              activeTab === tab.id
-                ? 'bg-[var(--surface-elevated)] text-[var(--text)] shadow-sm'
-                : 'text-[var(--muted)] hover:text-[var(--text)]'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+      <div className="-mx-4 mt-5 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:mt-6 sm:px-0">
+        <div className="inline-flex min-w-full items-center gap-1 rounded-xl border border-[var(--line)] bg-[var(--soft)] p-1 sm:min-w-0">
+          {ADMIN_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => onTabChange(tab.id)}
+              className={`lumina-focus-ring min-h-[40px] flex-1 shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors sm:min-h-0 sm:flex-none sm:px-3.5 ${
+                activeTab === tab.id
+                  ? 'bg-[var(--surface-elevated)] text-[var(--text)] shadow-sm'
+                  : 'text-[var(--muted)] hover:text-[var(--text)]'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="mt-7">
+      <div className="mt-5 sm:mt-7">
         {activeTab === 'posts' && (
           <AdminPostsTab
             posts={posts}

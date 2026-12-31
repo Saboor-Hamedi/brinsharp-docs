@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { DEFAULT_CATEGORIES, DEFAULT_POSTS, DEFAULT_SITE_CONFIG } from '../src/data/seedDocs.ts';
+import { DEFAULT_SITE_CONFIG } from '../src/data/seedMeta.ts';
 
 export type ServerDocStatus = 'published' | 'draft' | 'archived';
 
@@ -121,8 +121,8 @@ function countWords(text: string): number {
 function cloneSeed(): DocsStoreFile {
   return {
     version: 1,
-    posts: DEFAULT_POSTS.map((p) => ({ ...p, tags: [...p.tags] })),
-    categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })),
+    posts: [],
+    categories: [],
     config: { ...DEFAULT_SITE_CONFIG, adminLockEnabled: false, adminPasscodeHash: null },
     revisions: {},
     feedback: {},

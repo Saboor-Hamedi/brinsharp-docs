@@ -96,6 +96,18 @@
       },
       "required": ["postId", "helpful", "notHelpful", "updatedAt"]
     },
+    "DocFeedbackVote": {
+      "title": "DocFeedbackVote",
+      "description": "Per-user immutable marker preventing repeat helpfulness votes on the same article.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "postId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "helpful": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "postId", "helpful", "createdAt"]
+    },
     "SiteConfig": {
       "title": "SiteConfig",
       "description": "Public documentation portal metadata and default export preferences.",
@@ -151,6 +163,10 @@
     "/docFeedback/{postId}": {
       "schema": { "$ref": "#/entities/DocFeedback" },
       "description": "Aggregate helpfulness votes for published documents."
+    },
+    "/docFeedback/{postId}/votes/{uid}": {
+      "schema": { "$ref": "#/entities/DocFeedbackVote" },
+      "description": "Immutable per-user vote record preventing repeat votes."
     },
     "/siteConfig/{configId}": {
       "schema": { "$ref": "#/entities/SiteConfig" },

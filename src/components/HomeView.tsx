@@ -365,32 +365,50 @@ export const HomeView = memo(function HomeView({
           </div>
 
           <div className="mt-12 divide-y divide-[var(--line)] border-y border-[var(--line-strong)]">
-            {publishedRows.map(({ post, catName, readTime }, idx) => (
-              <button
-                key={post.id}
-                type="button"
-                onClick={() => onReadDocs(post.id)}
-                className="group grid w-full grid-cols-1 items-baseline gap-2 py-5 text-left transition-colors hover:bg-[var(--surface)]/55 sm:grid-cols-[56px_minmax(0,1fr)_auto] sm:gap-6 sm:px-3"
-              >
-                <span className="tabular-nums font-mono text-xs font-semibold text-[var(--signal)]">
-                  {String(idx + 1).padStart(2, '0')}
-                </span>
-                <div className="min-w-0">
-                  <span className="font-display text-[17px] font-semibold text-[var(--text)] transition-colors group-hover:text-[var(--signal)]">
-                    {post.title}
+            {publishedRows.length === 0 ? (
+              <div className="py-12 text-center">
+                <p className="text-sm text-[var(--muted)]">
+                  No published guides in Firestore yet.
+                </p>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={onOpenAdmin}
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[var(--signal)] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--signal-hot)]"
+                  >
+                    <span>Sync from GitHub brain/ in Admin</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            ) : (
+              publishedRows.map(({ post, catName, readTime }, idx) => (
+                <button
+                  key={post.id}
+                  type="button"
+                  onClick={() => onReadDocs(post.id)}
+                  className="group grid w-full grid-cols-1 items-baseline gap-2 py-5 text-left transition-colors hover:bg-[var(--surface)]/55 sm:grid-cols-[56px_minmax(0,1fr)_auto] sm:gap-6 sm:px-3"
+                >
+                  <span className="tabular-nums font-mono text-xs font-semibold text-[var(--signal)]">
+                    {String(idx + 1).padStart(2, '0')}
                   </span>
-                  <p className="mt-1 truncate text-sm text-[var(--muted)]">
-                    {post.excerpt}
-                  </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-3 font-mono text-xs text-[var(--subtle)]">
-                  <span>
-                    {catName} · {readTime} min
-                  </span>
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1 group-hover:text-[var(--signal)]" />
-                </div>
-              </button>
-            ))}
+                  <div className="min-w-0">
+                    <span className="font-display text-[17px] font-semibold text-[var(--text)] transition-colors group-hover:text-[var(--signal)]">
+                      {post.title}
+                    </span>
+                    <p className="mt-1 truncate text-sm text-[var(--muted)]">
+                      {post.excerpt}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-3 font-mono text-xs text-[var(--subtle)]">
+                    <span>
+                      {catName} · {readTime} min
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1 group-hover:text-[var(--signal)]" />
+                  </div>
+                </button>
+              ))
+            )}
           </div>
         </div>
       </section>

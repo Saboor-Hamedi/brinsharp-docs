@@ -1,8 +1,4 @@
-import {
-  DEFAULT_CATEGORIES,
-  DEFAULT_POSTS,
-  DEFAULT_SITE_CONFIG,
-} from '../data/seedDocs';
+import { DEFAULT_SITE_CONFIG } from '../data/seedMeta';
 import { DocCategory, DocPost, SiteConfig, ThemeMode } from '../types/docs';
 
 const STORAGE_KEYS = {
@@ -24,10 +20,7 @@ function safeReadJson<T>(key: string, fallback: T): T {
 
 export function loadPosts(): DocPost[] {
   const stored = safeReadJson<DocPost[] | null>(STORAGE_KEYS.posts, null);
-  if (!Array.isArray(stored) || stored.length === 0) {
-    return DEFAULT_POSTS;
-  }
-  return stored;
+  return Array.isArray(stored) ? stored : [];
 }
 
 export function savePosts(posts: DocPost[]): void {
@@ -40,10 +33,7 @@ export function savePosts(posts: DocPost[]): void {
 
 export function loadCategories(): DocCategory[] {
   const stored = safeReadJson<DocCategory[] | null>(STORAGE_KEYS.categories, null);
-  if (!Array.isArray(stored) || stored.length === 0) {
-    return DEFAULT_CATEGORIES;
-  }
-  return stored;
+  return Array.isArray(stored) ? stored : [];
 }
 
 export function saveCategories(categories: DocCategory[]): void {
@@ -152,12 +142,12 @@ export function resetAllStorage(): {
   categories: DocCategory[];
   config: SiteConfig;
 } {
-  savePosts(DEFAULT_POSTS);
-  saveCategories(DEFAULT_CATEGORIES);
+  savePosts([]);
+  saveCategories([]);
   saveSiteConfig(DEFAULT_SITE_CONFIG);
   return {
-    posts: DEFAULT_POSTS,
-    categories: DEFAULT_CATEGORIES,
+    posts: [],
+    categories: [],
     config: DEFAULT_SITE_CONFIG,
   };
 }

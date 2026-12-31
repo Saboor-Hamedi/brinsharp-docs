@@ -201,10 +201,14 @@ export function LuminaDropdown<T extends string = string>({
 
   const sizeClass =
     size === 'xs'
-      ? 'h-[22px] px-1.5 text-[11px] gap-1.5'
+      ? variant === 'inline'
+        ? 'min-h-[34px] sm:min-h-0 sm:h-[22px] px-1.5 text-xs sm:text-[11px] gap-1.5'
+        : 'h-[34px] sm:h-[22px] px-2 sm:px-1.5 text-xs sm:text-[11px] gap-1.5'
       : size === 'md'
-      ? 'h-[36px] px-3 text-[13px] gap-2'
-      : 'h-[30px] px-2.5 text-[12px] gap-1.5';
+      ? 'h-[42px] sm:h-[36px] px-3 text-sm sm:text-[13px] gap-2'
+      : variant === 'inline' || variant === 'ghost'
+      ? 'h-[36px] sm:h-[30px] px-2.5 text-xs gap-1.5'
+      : 'h-[42px] sm:h-[30px] px-3 sm:px-2.5 text-xs gap-1.5';
 
   const variantClass =
     variant === 'ghost'
@@ -307,14 +311,14 @@ export function LuminaDropdown<T extends string = string>({
           >
             {showSearch && (
               <div
-                className="mb-0.5 flex h-[28px] shrink-0 items-center gap-1.5 rounded-[6px] border px-2"
+                className="mb-0.5 flex h-[38px] shrink-0 items-center gap-1.5 rounded-[6px] border px-2.5 sm:h-[28px] sm:px-2"
                 style={{
                   backgroundColor: palette ? palette.inputBg : 'var(--soft)',
                   borderColor: palette ? palette.border : 'var(--line)',
                 }}
               >
                 <Search
-                  className="h-3 w-3 shrink-0"
+                  className="h-3.5 w-3.5 shrink-0 sm:h-3 sm:w-3"
                   style={{ color: palette ? palette.faint : 'var(--subtle)' }}
                 />
                 <input
@@ -323,7 +327,7 @@ export function LuminaDropdown<T extends string = string>({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={searchPlaceholder}
-                  className="min-w-0 flex-1 bg-transparent text-[11.5px] focus:outline-none"
+                  className="min-w-0 flex-1 bg-transparent text-base focus:outline-none sm:text-[11.5px]"
                   style={{ color: palette ? palette.text : 'var(--text)' }}
                 />
                 {query && (
@@ -383,7 +387,7 @@ export function LuminaDropdown<T extends string = string>({
                           setOpen(false);
                           triggerRef.current?.focus();
                         }}
-                        className="flex w-full items-center justify-between gap-2 rounded-[6px] px-2 py-[6px] text-left transition-colors duration-100 cursor-pointer"
+                        className="flex min-h-[40px] w-full cursor-pointer items-center justify-between gap-2 rounded-[6px] px-2.5 py-2 text-left transition-colors duration-100 sm:min-h-0 sm:px-2 sm:py-[6px]"
                         style={{
                           backgroundColor: isSelected
                             ? palette

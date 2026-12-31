@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { quickTrigramSearch, splitHighlightSegments } from '../lib/trigramSearch';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import type {
   DocCategory,
   DocPost,
@@ -106,8 +107,10 @@ export const SearchModal = memo(function SearchModal({
   const [activeCategory, setActiveCategory] = useState<string>('');
   const [activeIndex, setActiveIndex] = useState(0);
   const [recents, setRecents] = useState<string[]>([]);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  useFocusTrap(dialogRef, open, false);
 
   useEffect(() => {
     if (open) {
@@ -199,6 +202,7 @@ export const SearchModal = memo(function SearchModal({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         className="lumina-popover-enter w-full max-w-2xl overflow-hidden rounded-2xl border border-[var(--line-strong)] bg-[var(--surface-elevated)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
