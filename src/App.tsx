@@ -459,6 +459,38 @@ export default function App() {
     [isAdmin, notify]
   );
 
+  const handleCreateCategoryInline = useCallback(
+    async (name: string): Promise<DocCategory | null> => {
+      if (!isAdmin) return null;
+      const trimmed = name.trim();
+      if (trimmed.length < 2) return null;
+      const id = trimmed
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 64);
+      if (!id) return null;
+      const existing = categories.find((c) => c.id === id);
+      if (existing) return existing;
+      const maxOrder = categories.reduce((m, c) => Math.max(m, c.order), 0);
+      const nextCat: DocCategory = {
+        id,
+        name: trimmed.slice(0, 60),
+        description: '',
+        order: maxOrder + 1,
+      };
+      const res = await docsClient.updateCategories([...categories, nextCat]);
+      if (!res.ok || !res.data) {
+        notify(res.error ?? 'Could not create section.');
+        return null;
+      }
+      setCategories(res.data.categories);
+      notify(`Created section "${nextCat.name}".`);
+      return res.data.categories.find((c) => c.id === id) ?? nextCat;
+    },
+    [isAdmin, categories, notify]
+  );
+
   const handleImportPosts = useCallback(
     async (
       incomingPosts: DocPost[],
@@ -721,6 +753,7 @@ export default function App() {
             defaultAuthor={user?.name ?? config.adminName}
             nextOrder={nextOrder}
             onSave={handleSavePost}
+            onCreateCategory={handleCreateCategoryInline}
             onPostRestored={handlePostRestored}
             onNotify={notify}
             onClose={handleCloseEditor}

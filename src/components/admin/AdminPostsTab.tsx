@@ -51,6 +51,7 @@ interface AdminPostsTabProps {
   onStatusChange: (postId: string, status: DocStatus) => void;
   onToggleFeatured: (postId: string, featured: boolean) => void;
   onReorderPosts: (updates: Array<{ id: string; order: number; categoryId?: string }>) => void;
+  onUpdateCategories: (categories: DocCategory[]) => void;
   onViewPost: (postId: string) => void;
   onNotify: (message: string) => void;
 }
@@ -66,6 +67,7 @@ export const AdminPostsTab = memo(function AdminPostsTab({
   onStatusChange,
   onToggleFeatured,
   onReorderPosts,
+  onUpdateCategories,
   onViewPost,
   onNotify,
 }: AdminPostsTabProps) {
@@ -75,6 +77,10 @@ export const AdminPostsTab = memo(function AdminPostsTab({
   const [sortBy, setSortBy] = useState<'order' | 'updated' | 'title' | 'words'>('order');
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
+  const [sectionsOpen, setSectionsOpen] = useState(false);
+  const [newSectionName, setNewSectionName] = useState('');
+  const [editingCatId, setEditingCatId] = useState<string | null>(null);
+  const [editingCatName, setEditingCatName] = useState('');
 
   const catMap = useMemo(
     () => new Map(categories.map((c) => [c.id, c.name])),
@@ -193,6 +199,67 @@ export const AdminPostsTab = memo(function AdminPostsTab({
     );
   };
 
+  const sortedCategories = useMemo(
+    () => [...categories].sort((a, b) => a.order - b.order),
+    [categories]
+  );
+
+  const handleAddSection = () => {
+    const trimmed = newSectionName.trim();
+    if (trimmed.length < 2) return;
+    const id = trimmed
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 64);
+    if (!id || categories.some((c) => c.id === id)) {
+      onNotify('A section with that name already exists.');
+      return;
+    }
+    const maxOrder = categories.reduce((m, c) => Math.max(m, c.order), 0);
+    onUpdateCategories([
+      ...sortedCategories,
+      { id, name: trimmed.slice(0, 60), description: '', order: maxOrder + 1 },
+    ]);
+    setNewSectionName('');
+    onNotify(`Created section "${trimmed}".`);
+  };
+
+  const handleRenameSection = (catId: string) => {
+    const trimmed = editingCatName.trim();
+    if (trimmed.length < 2) {
+      setEditingCatId(null);
+      return;
+    }
+    onUpdateCategories(
+      sortedCategories.map((c) => (c.id === catId ? { ...c, name: trimmed.slice(0, 60) } : c))
+    );
+    setEditingCatId(null);
+    onNotify(`Renamed section to "${trimmed}".`);
+  };
+
+  const handleMoveSection = (catId: string, delta: -1 | 1) => {
+    const list = [...sortedCategories];
+    const idx = list.findIndex((c) => c.id === catId);
+    const nextIdx = idx + delta;
+    if (idx < 0 || nextIdx < 0 || nextIdx >= list.length) return;
+    const [item] = list.splice(idx, 1);
+    list.splice(nextIdx, 0, item);
+    onUpdateCategories(list.map((c, i) => ({ ...c, order: i + 1 })));
+  };
+
+  const handleDeleteSection = (catId: string, catName: string) => {
+    if (posts.some((p) => p.categoryId === catId)) {
+      onNotify(`Move posts out of "${catName}" before deleting it.`);
+      return;
+    }
+    const remaining = sortedCategories
+      .filter((c) => c.id !== catId)
+      .map((c, i) => ({ ...c, order: i + 1 }));
+    onUpdateCategories(remaining);
+    onNotify(`Deleted section "${catName}".`);
+  };
+
   const clearFilters = () => {
     setSearch('');
     setStatusFilter('all');
@@ -298,6 +365,17 @@ export const AdminPostsTab = memo(function AdminPostsTab({
               {filteredRows.length}/{posts.length}
             </span>
           )}
+          <button
+            type="button"
+            onClick={() => setSectionsOpen((v) => !v)}
+            className={`lumina-focus-ring inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors ${
+              sectionsOpen
+                ? 'border-[var(--signal)]/50 bg-[var(--signal-soft)] text-[var(--signal)]'
+                : 'border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--text)]'
+            }`}
+          >
+            <span>Sections ({categories.length})</span>
+          </button>
           <div className="grid h-9 w-full grid-cols-4 items-center gap-0.5 rounded-lg border border-[var(--line)] bg-[var(--soft)] p-0.5 sm:inline-flex sm:w-auto">
             {(['all', 'published', 'draft', 'archived'] as const).map((st) => (
               <button
@@ -316,6 +394,133 @@ export const AdminPostsTab = memo(function AdminPostsTab({
           </div>
         </div>
       </div>
+
+      {/* Dynamic Sections / Categories Manager */}
+      {sectionsOpen && (
+        <div className="soothing-card rounded-xl p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+                Documentation Sections
+              </h3>
+              <p className="mt-0.5 text-[11.5px] text-[var(--subtle)]">
+                Create, rename, or reorder sidebar sections. Custom sections are preserved during GitHub sync.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={newSectionName}
+                onChange={(e) => setNewSectionName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddSection();
+                  }
+                }}
+                placeholder="New section name..."
+                className="lumina-focus-ring h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-xs text-[var(--text)] placeholder:text-[var(--subtle)] focus:border-[var(--signal)] sm:w-48"
+              />
+              <button
+                type="button"
+                disabled={newSectionName.trim().length < 2}
+                onClick={handleAddSection}
+                className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-[var(--signal)] px-3 text-xs font-semibold text-white hover:bg-[var(--signal-hot)] disabled:opacity-50"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-3 divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] bg-[var(--page)]/50">
+            {sortedCategories.map((cat, idx) => {
+              const count = posts.filter((p) => p.categoryId === cat.id).length;
+              const isEditing = editingCatId === cat.id;
+              return (
+                <div key={cat.id} className="flex items-center justify-between gap-2 px-3 py-2">
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                    <span className="font-mono text-[11px] text-[var(--subtle)]">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    {isEditing ? (
+                      <input
+                        type="text"
+                        value={editingCatName}
+                        onChange={(e) => setEditingCatName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') handleRenameSection(cat.id);
+                          else if (e.key === 'Escape') setEditingCatId(null);
+                        }}
+                        onBlur={() => handleRenameSection(cat.id)}
+                        autoFocus
+                        className="h-7 rounded-md border border-[var(--signal)] bg-[var(--surface)] px-2 text-xs text-[var(--text)] focus:outline-none"
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingCatId(cat.id);
+                          setEditingCatName(cat.name);
+                        }}
+                        title="Click to rename"
+                        className="cursor-pointer truncate text-xs font-medium text-[var(--text)] hover:text-[var(--signal)]"
+                      >
+                        {cat.name}
+                      </button>
+                    )}
+                    <span className="shrink-0 font-mono text-[10.5px] text-[var(--subtle)]">
+                      {count} {count === 1 ? 'post' : 'posts'}
+                    </span>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-0.5">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => handleMoveSection(cat.id, -1)}
+                      aria-label={`Move ${cat.name} up`}
+                      className="cursor-pointer rounded p-1 text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--signal)] disabled:opacity-25"
+                    >
+                      <ArrowUp className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === sortedCategories.length - 1}
+                      onClick={() => handleMoveSection(cat.id, 1)}
+                      aria-label={`Move ${cat.name} down`}
+                      className="cursor-pointer rounded p-1 text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--signal)] disabled:opacity-25"
+                    >
+                      <ArrowDown className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingCatId(cat.id);
+                        setEditingCatName(cat.name);
+                      }}
+                      aria-label={`Rename ${cat.name}`}
+                      className="cursor-pointer rounded p-1 text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--text)]"
+                    >
+                      <Edit3 className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={count > 0}
+                      onClick={() => handleDeleteSection(cat.id, cat.name)}
+                      title={count > 0 ? 'Move posts out before deleting' : `Delete ${cat.name}`}
+                      aria-label={`Delete ${cat.name}`}
+                      className="cursor-pointer rounded p-1 text-[var(--muted)] hover:bg-rose-500/10 hover:text-rose-500 disabled:opacity-25"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Empty State */}
       {filteredRows.length === 0 ? (

@@ -242,6 +242,7 @@ export const AdminDashboard = memo(function AdminDashboard({
             onStatusChange={onStatusChange}
             onToggleFeatured={onToggleFeatured}
             onReorderPosts={onReorderPosts}
+            onUpdateCategories={onUpdateCategories}
             onViewPost={onViewPost}
             onNotify={onNotify}
           />

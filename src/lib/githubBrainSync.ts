@@ -618,9 +618,20 @@ export async function syncGitHubBrainToFirestore(
       }
     }
 
-    // Step 4: Remove stale unused categories
+    // Step 4: Remove only stale categories that are NOT used by any synced/existing post
     stage = 'docCategories';
-    const staleCatIds = Array.from(existingCatIds).filter((id) => !nextCatIds.has(id));
+    const usedCatIds = new Set<string>();
+    for (const file of files) {
+      const existingData = existingPostsById.get(file.id);
+      const activeCatId =
+        existingData && typeof existingData.categoryId === 'string' && existingData.categoryId
+          ? existingData.categoryId
+          : file.categoryId;
+      usedCatIds.add(activeCatId);
+    }
+    const staleCatIds = Array.from(existingCatIds).filter(
+      (id) => !nextCatIds.has(id) && !usedCatIds.has(id)
+    );
     if (staleCatIds.length > 0) {
       const delCatBatch = writeBatch(db);
       for (const staleId of staleCatIds) {

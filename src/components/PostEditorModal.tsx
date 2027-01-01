@@ -42,6 +42,7 @@ interface PostEditorModalProps {
   defaultAuthor: string;
   nextOrder: number;
   onSave: (input: SavePostInput) => Promise<boolean>;
+  onCreateCategory?: (name: string) => Promise<DocCategory | null>;
   onPostRestored?: (post: DocPost) => void;
   onNotify?: (message: string) => void;
   onClose: () => void;
@@ -157,6 +158,7 @@ export function PostEditorModal({
   defaultAuthor,
   nextOrder,
   onSave,
+  onCreateCategory,
   onPostRestored,
   onNotify,
   onClose,
@@ -184,6 +186,9 @@ export function PostEditorModal({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [addingCat, setAddingCat] = useState(false);
+  const [newCatName, setNewCatName] = useState('');
+  const [creatingCat, setCreatingCat] = useState(false);
   const [recoverableDraft, setRecoverableDraft] = useState<DraftSnapshot | null>(null);
   const [activeFormats, setActiveFormats] = useState<ActiveFormats>({
     bold: false,
@@ -762,23 +767,90 @@ export function PostEditorModal({
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-[var(--subtle)]">
-                Category
-              </label>
-              <LuminaDropdown
-                ariaLabel="Post category"
-                value={categoryId}
-                onChange={(val) => {
-                  setCategoryId(val);
-                  setDirty(true);
-                }}
-                fullWidth
-                size="sm"
-                options={categories.map((cat) => ({
-                  value: cat.id,
-                  label: cat.name,
-                }))}
-              />
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label className="block text-[11px] font-medium text-[var(--subtle)]">
+                  Section / Category
+                </label>
+                {onCreateCategory && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddingCat((v) => !v);
+                      setNewCatName('');
+                    }}
+                    className="cursor-pointer text-[10.5px] font-semibold text-[var(--signal)] hover:underline"
+                  >
+                    {addingCat ? 'Cancel' : '+ New'}
+                  </button>
+                )}
+              </div>
+              {addingCat && onCreateCategory ? (
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={newCatName}
+                    onChange={(e) => setNewCatName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const trimmed = newCatName.trim();
+                        if (!trimmed || creatingCat) return;
+                        setCreatingCat(true);
+                        void onCreateCategory(trimmed)
+                          .then((created) => {
+                            if (created) {
+                              setCategoryId(created.id);
+                              setDirty(true);
+                              setAddingCat(false);
+                              setNewCatName('');
+                            }
+                          })
+                          .finally(() => setCreatingCat(false));
+                      }
+                    }}
+                    placeholder="New section name..."
+                    autoFocus
+                    className="h-8 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2.5 text-xs text-[var(--text)] focus:border-[var(--signal)] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={!newCatName.trim() || creatingCat}
+                    onClick={() => {
+                      const trimmed = newCatName.trim();
+                      if (!trimmed || creatingCat) return;
+                      setCreatingCat(true);
+                      void onCreateCategory(trimmed)
+                        .then((created) => {
+                          if (created) {
+                            setCategoryId(created.id);
+                            setDirty(true);
+                            setAddingCat(false);
+                            setNewCatName('');
+                          }
+                        })
+                        .finally(() => setCreatingCat(false));
+                    }}
+                    className="h-8 shrink-0 cursor-pointer rounded-lg bg-[var(--signal)] px-2.5 text-[11px] font-semibold text-white hover:bg-[var(--signal-hot)] disabled:opacity-50"
+                  >
+                    {creatingCat ? '…' : 'Add'}
+                  </button>
+                </div>
+              ) : (
+                <LuminaDropdown
+                  ariaLabel="Post category"
+                  value={categoryId}
+                  onChange={(val) => {
+                    setCategoryId(val);
+                    setDirty(true);
+                  }}
+                  fullWidth
+                  size="sm"
+                  options={categories.map((cat) => ({
+                    value: cat.id,
+                    label: cat.name,
+                  }))}
+                />
+              )}
             </div>
 
             <div>
