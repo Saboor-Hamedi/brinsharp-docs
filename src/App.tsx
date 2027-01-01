@@ -404,25 +404,30 @@ export default function App() {
   );
 
   const handleReorderPosts = useCallback(
-    async (orderedIds: string[]) => {
+    async (updates: Array<{ id: string; order: number; categoryId?: string }>) => {
       if (!isAdmin) return;
-      const orderById = new Map(orderedIds.map((id, idx) => [id, idx + 1]));
+      const updateMap = new Map(updates.map((u) => [u.id, u]));
       setPosts((prev) =>
         prev
           .map((p) => {
-            const nextOrder = orderById.get(p.id);
-            return nextOrder !== undefined ? { ...p, order: nextOrder } : p;
+            const next = updateMap.get(p.id);
+            if (!next) return p;
+            return {
+              ...p,
+              order: next.order,
+              categoryId: next.categoryId ?? p.categoryId,
+            };
           })
           .sort((a, b) => a.order - b.order)
       );
-      const res = await docsClient.reorderPosts(orderedIds);
+      const res = await docsClient.reorderPosts(updates);
       if (!res.ok || !res.data) {
         notify(res.error ?? 'Could not save order.');
         void refreshDocs(true);
         return;
       }
       setPosts(res.data.posts);
-      notify('Order saved.');
+      notify('Order & section saved.');
     },
     [isAdmin, notify, refreshDocs]
   );
@@ -663,7 +668,7 @@ export default function App() {
                     onDeletePost={(id) => void handleDeletePost(id)}
                     onStatusChange={(id, status) => void handleStatusChange(id, status)}
                     onToggleFeatured={(id, featured) => void handleToggleFeatured(id, featured)}
-                    onReorderPosts={(orderedIds) => void handleReorderPosts(orderedIds)}
+                    onReorderPosts={(updates) => void handleReorderPosts(updates)}
                     onViewPost={handleReadDocs}
                     onUpdateConfig={(cfg) => void handleUpdateConfig(cfg)}
                     onUpdateCategories={(cats) => void handleUpdateCategories(cats)}

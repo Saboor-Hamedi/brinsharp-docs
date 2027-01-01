@@ -36,7 +36,7 @@ interface AdminDashboardProps {
   onDeletePost: (postId: string) => void;
   onStatusChange: (postId: string, status: DocStatus) => void;
   onToggleFeatured: (postId: string, featured: boolean) => void;
-  onReorderPosts: (orderedIds: string[]) => void;
+  onReorderPosts: (updates: Array<{ id: string; order: number; categoryId?: string }>) => void;
   onViewPost: (postId: string) => void;
   onUpdateConfig: (config: SiteConfig) => void;
   onUpdateCategories: (categories: DocCategory[]) => void;

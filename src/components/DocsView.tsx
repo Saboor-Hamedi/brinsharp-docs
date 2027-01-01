@@ -253,7 +253,9 @@ export const DocsView = memo(function DocsView({
       </div>
 
       {sortedCategories.map((category) => {
-        const items = filteredPosts.filter((p) => p.categoryId === category.id);
+        const items = filteredPosts
+          .filter((p) => p.categoryId === category.id)
+          .sort((a, b) => a.order - b.order);
         if (items.length === 0) return null;
         return (
           <div key={category.id}>

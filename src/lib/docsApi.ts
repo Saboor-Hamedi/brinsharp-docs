@@ -695,14 +695,15 @@ export class DocsClient {
   }
 
   public async reorderPosts(
-    orderedIds: string[]
+    updates: Array<{ id: string; order: number; categoryId?: string }>
   ): Promise<DocsApiResult<{ posts: DocPost[] }>> {
     if (!authClient.isAdmin()) return { ok: false, error: 'Administrator privileges required.' };
     try {
-      const orderById = new Map(orderedIds.map((id, idx) => [id, idx + 1]));
+      const updateMap = new Map(updates.map((u) => [u.id, u]));
       const changed = this.#cachedPosts.filter((p) => {
-        const nextOrder = orderById.get(p.id);
-        return nextOrder !== undefined && nextOrder !== p.order;
+        const next = updateMap.get(p.id);
+        if (!next) return false;
+        return next.order !== p.order || (next.categoryId !== undefined && next.categoryId !== p.categoryId);
       });
 
       if (changed.length > 0) {
@@ -710,11 +711,15 @@ export class DocsClient {
         for (let i = 0; i < changed.length; i += CHUNK_SIZE) {
           const batch = writeBatch(db);
           for (const p of changed.slice(i, i + CHUNK_SIZE)) {
-            const nextOrder = orderById.get(p.id)!;
-            batch.update(doc(db, 'docPosts', p.id), {
-              order: nextOrder,
+            const next = updateMap.get(p.id)!;
+            const patch: Record<string, unknown> = {
+              order: next.order,
               updatedAt: serverTimestamp(),
-            });
+            };
+            if (next.categoryId !== undefined && next.categoryId !== p.categoryId) {
+              patch.categoryId = next.categoryId;
+            }
+            batch.update(doc(db, 'docPosts', p.id), patch);
           }
           await batch.commit();
         }
@@ -723,8 +728,14 @@ export class DocsClient {
       const nowIso = new Date().toISOString();
       this.#cachedPosts = this.#cachedPosts
         .map((p) => {
-          const nextOrder = orderById.get(p.id);
-          return nextOrder !== undefined ? { ...p, order: nextOrder, updatedAt: nowIso } : p;
+          const next = updateMap.get(p.id);
+          if (!next) return p;
+          return {
+            ...p,
+            order: next.order,
+            categoryId: next.categoryId ?? p.categoryId,
+            updatedAt: nowIso,
+          };
         })
         .sort((a, b) => a.order - b.order);
 

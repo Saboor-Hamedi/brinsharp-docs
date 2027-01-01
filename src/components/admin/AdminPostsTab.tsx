@@ -50,7 +50,7 @@ interface AdminPostsTabProps {
   onRequestDelete: (post: DocPost) => void;
   onStatusChange: (postId: string, status: DocStatus) => void;
   onToggleFeatured: (postId: string, featured: boolean) => void;
-  onReorderPosts: (orderedIds: string[]) => void;
+  onReorderPosts: (updates: Array<{ id: string; order: number; categoryId?: string }>) => void;
   onViewPost: (postId: string) => void;
   onNotify: (message: string) => void;
 }
@@ -136,26 +136,61 @@ export const AdminPostsTab = memo(function AdminPostsTab({
 
   const canReorder = sortBy === 'order' && !hasFilters;
 
+  const autoScrollOnDrag = (clientY: number) => {
+    const edge = 120;
+    const speed = 18;
+    if (clientY < edge) {
+      window.scrollBy({ top: -speed, behavior: 'auto' });
+    } else if (window.innerHeight - clientY < edge) {
+      window.scrollBy({ top: speed, behavior: 'auto' });
+    }
+  };
+
   const commitReorder = (sourceId: string, targetId: string) => {
     if (!canReorder || sourceId === targetId) return;
-    const ordered = [...posts].sort((a, b) => a.order - b.order).map((p) => p.id);
-    const fromIdx = ordered.indexOf(sourceId);
-    const toIdx = ordered.indexOf(targetId);
+    const sorted = [...posts].sort((a, b) => a.order - b.order);
+    const fromIdx = sorted.findIndex((p) => p.id === sourceId);
+    const toIdx = sorted.findIndex((p) => p.id === targetId);
     if (fromIdx < 0 || toIdx < 0) return;
-    ordered.splice(fromIdx, 1);
-    ordered.splice(toIdx, 0, sourceId);
-    onReorderPosts(ordered);
+    const targetCategoryId = sorted[toIdx].categoryId;
+    const [moved] = sorted.splice(fromIdx, 1);
+    sorted.splice(toIdx, 0, { ...moved, categoryId: targetCategoryId });
+    onReorderPosts(
+      sorted.map((p, idx) => ({
+        id: p.id,
+        order: idx + 1,
+        categoryId: p.categoryId,
+      }))
+    );
   };
 
   const moveByDelta = (postId: string, delta: -1 | 1) => {
     if (!canReorder) return;
-    const ordered = [...posts].sort((a, b) => a.order - b.order).map((p) => p.id);
-    const idx = ordered.indexOf(postId);
+    const sorted = [...posts].sort((a, b) => a.order - b.order);
+    const idx = sorted.findIndex((p) => p.id === postId);
     const nextIdx = idx + delta;
-    if (idx < 0 || nextIdx < 0 || nextIdx >= ordered.length) return;
-    const [item] = ordered.splice(idx, 1);
-    ordered.splice(nextIdx, 0, item);
-    onReorderPosts(ordered);
+    if (idx < 0 || nextIdx < 0 || nextIdx >= sorted.length) return;
+    const targetCategoryId = sorted[nextIdx].categoryId;
+    const [moved] = sorted.splice(idx, 1);
+    sorted.splice(nextIdx, 0, { ...moved, categoryId: targetCategoryId });
+    onReorderPosts(
+      sorted.map((p, i) => ({
+        id: p.id,
+        order: i + 1,
+        categoryId: p.categoryId,
+      }))
+    );
+  };
+
+  const changePostCategory = (postId: string, nextCategoryId: string) => {
+    const sorted = [...posts].sort((a, b) => a.order - b.order);
+    onReorderPosts(
+      sorted.map((p, i) => ({
+        id: p.id,
+        order: i + 1,
+        categoryId: p.id === postId ? nextCategoryId : p.categoryId,
+      }))
+    );
   };
 
   const clearFilters = () => {
@@ -439,6 +474,7 @@ export const AdminPostsTab = memo(function AdminPostsTab({
                     onDragOver={(e) => {
                       if (!canReorder || !draggedId) return;
                       e.preventDefault();
+                      autoScrollOnDrag(e.clientY);
                       e.dataTransfer.dropEffect = 'move';
                       if (dragOverId !== post.id) setDragOverId(post.id);
                     }}
@@ -515,7 +551,16 @@ export const AdminPostsTab = memo(function AdminPostsTab({
                       </p>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-xs text-[var(--muted)]">
-                      {catName}
+                      <LuminaDropdown
+                        ariaLabel={`Change section for ${post.title}`}
+                        value={post.categoryId}
+                        onChange={(val) => changePostCategory(post.id, val)}
+                        variant="inline"
+                        size="xs"
+                        searchable={false}
+                        menuWidth={190}
+                        options={categories.map((cat) => ({ value: cat.id, label: cat.name }))}
+                      />
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">
                       <LuminaDropdown<DocStatus>
