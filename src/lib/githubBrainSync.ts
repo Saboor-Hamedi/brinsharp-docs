@@ -23,7 +23,9 @@ const GITHUB_OWNER = 'Saboor-Hamedi';
 const GITHUB_REPO = 'lumina';
 const GITHUB_BRANCH = 'master';
 const GITHUB_TREE_URL = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/git/trees/${GITHUB_BRANCH}?recursive=1`;
+const JSDELIVR_TREE_URL = `https://data.jsdelivr.com/v1/packages/gh/${GITHUB_OWNER}/${GITHUB_REPO}@${GITHUB_BRANCH}/flat`;
 const GITHUB_RAW_BASE = `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/${GITHUB_BRANCH}/`;
+const JSDELIVR_RAW_BASE = `https://cdn.jsdelivr.net/gh/${GITHUB_OWNER}/${GITHUB_REPO}@${GITHUB_BRANCH}/`;
 const FETCH_CONCURRENCY = 3;
 const BRAIN_CACHE_TTL_MS = 2 * 60 * 1000;
 let cachedBrainFetch: {
@@ -343,6 +345,58 @@ async function fetchWithRetry(url: string, init?: RequestInit, retries = 2): Pro
   }
 }
 
+async function fetchBrainTreeItems(): Promise<GitHubTreeItem[]> {
+  // Try jsDelivr CDN first when GitHub API is rate-limited (no 60/hr unauthenticated IP cap)
+  try {
+    const treeRes = await fetchWithRetry(GITHUB_TREE_URL, {
+      headers: { Accept: 'application/vnd.github+json' },
+    });
+    if (treeRes.ok) {
+      const treeData = (await treeRes.json()) as { tree?: GitHubTreeItem[] };
+      const items = (treeData.tree ?? []).filter(
+        (item) =>
+          item.type === 'blob' &&
+          item.path.startsWith('brain/') &&
+          item.path.toLowerCase().endsWith('.md')
+      );
+      if (items.length > 0) return items;
+    }
+  } catch {
+    // Fall through to jsDelivr CDN
+  }
+
+  const cdnRes = await fetchWithRetry(JSDELIVR_TREE_URL);
+  if (!cdnRes.ok) {
+    throw new Error(`Could not list brain/ files (GitHub & CDN returned ${cdnRes.status}).`);
+  }
+  const cdnData = (await cdnRes.json()) as { files?: Array<{ name?: string; size?: number }> };
+  return (cdnData.files ?? [])
+    .filter((f) => typeof f.name === 'string')
+    .map((f) => ({
+      path: (f.name as string).replace(/^\/+/, ''),
+      type: 'blob' as const,
+      size: f.size,
+    }))
+    .filter(
+      (item) =>
+        item.path.startsWith('brain/') && item.path.toLowerCase().endsWith('.md')
+    );
+}
+
+async function fetchBrainFileText(repoPath: string): Promise<string> {
+  try {
+    const res = await fetchWithRetry(`${GITHUB_RAW_BASE}${repoPath}`);
+    if (res.ok) return await res.text();
+  } catch {
+    // Fall through to jsDelivr CDN
+  }
+  const cdnRes = await fetchWithRetry(`${JSDELIVR_RAW_BASE}${repoPath}`);
+  if (!cdnRes.ok) {
+    throw new Error(`Failed to download ${repoPath} (${cdnRes.status}).`);
+  }
+  return await cdnRes.text();
+}
+
 async function fetchBrainFilesFromGitHub(
   onProgress?: (msg: string) => void
 ): Promise<{ files: ParsedBrainFile[]; categories: DerivedCategory[] }> {
@@ -350,22 +404,7 @@ async function fetchBrainFilesFromGitHub(
     return { files: cachedBrainFetch.files, categories: cachedBrainFetch.categories };
   }
   onProgress?.(`Fetching brain/ file tree from ${GITHUB_OWNER}/${GITHUB_REPO}...`);
-  const treeRes = await fetchWithRetry(GITHUB_TREE_URL, {
-    headers: { Accept: 'application/vnd.github+json' },
-  });
-  if (treeRes.status === 429 || (treeRes.status === 403 && treeRes.headers.get('x-ratelimit-remaining') === '0')) {
-    throw new Error('GitHub API rate limit reached temporarily. Please wait a few minutes and try again.');
-  }
-  if (!treeRes.ok) {
-    throw new Error(`GitHub API returned ${treeRes.status} while reading brain/.`);
-  }
-  const treeData = (await treeRes.json()) as { tree?: GitHubTreeItem[] };
-  const mdItems = (treeData.tree ?? []).filter(
-    (item) =>
-      item.type === 'blob' &&
-      item.path.startsWith('brain/') &&
-      item.path.toLowerCase().endsWith('.md')
-  );
+  const mdItems = await fetchBrainTreeItems();
   if (mdItems.length === 0) {
     throw new Error('No Markdown files were found inside brain/ on GitHub.');
   }
@@ -385,14 +424,7 @@ async function fetchBrainFilesFromGitHub(
     const chunk = metaList.slice(i, i + FETCH_CONCURRENCY);
     await Promise.all(
       chunk.map(async ({ item }) => {
-        const res = await fetchWithRetry(`${GITHUB_RAW_BASE}${item.path}`);
-        if (res.status === 429) {
-          throw new Error('GitHub rate limit hit while downloading guides. Please wait a minute and try again.');
-        }
-        if (!res.ok) {
-          throw new Error(`Failed to download ${item.path} (${res.status}).`);
-        }
-        rawContents.set(item.path, await res.text());
+        rawContents.set(item.path, await fetchBrainFileText(item.path));
         downloaded += 1;
       })
     );
