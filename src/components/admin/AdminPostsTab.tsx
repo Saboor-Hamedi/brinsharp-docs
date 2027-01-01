@@ -525,13 +525,13 @@ export const AdminPostsTab = memo(function AdminPostsTab({
                     </span>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-0.5">
+                  <div className="flex shrink-0 items-center gap-1">
                     <button
                       type="button"
                       disabled={idx === 0}
                       onClick={() => handleMoveSection(cat.id, -1)}
                       aria-label={`Move ${cat.name} up`}
-                      className="cursor-pointer rounded p-1 text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--signal)] disabled:opacity-25"
+                      className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--signal)] disabled:opacity-25"
                     >
                       <ArrowUp className="h-3.5 w-3.5" />
                     </button>
@@ -540,7 +540,7 @@ export const AdminPostsTab = memo(function AdminPostsTab({
                       disabled={idx === sortedCategories.length - 1}
                       onClick={() => handleMoveSection(cat.id, 1)}
                       aria-label={`Move ${cat.name} down`}
-                      className="cursor-pointer rounded p-1 text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--signal)] disabled:opacity-25"
+                      className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--signal)] disabled:opacity-25"
                     >
                       <ArrowDown className="h-3.5 w-3.5" />
                     </button>
@@ -551,7 +551,7 @@ export const AdminPostsTab = memo(function AdminPostsTab({
                         setEditingCatName(cat.name);
                       }}
                       aria-label={`Rename ${cat.name}`}
-                      className="cursor-pointer rounded p-1 text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--text)]"
+                      className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--text)]"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
                     </button>
@@ -561,7 +561,7 @@ export const AdminPostsTab = memo(function AdminPostsTab({
                       onClick={() => handleDeleteSection(cat.id, cat.name)}
                       title={count > 0 ? 'Move posts out before deleting' : `Delete ${cat.name}`}
                       aria-label={`Delete ${cat.name}`}
-                      className="cursor-pointer rounded p-1 text-[var(--muted)] hover:bg-rose-500/10 hover:text-rose-500 disabled:opacity-25"
+                      className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-[var(--muted)] hover:bg-rose-500/10 hover:text-rose-500 disabled:opacity-25"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -582,7 +582,7 @@ export const AdminPostsTab = memo(function AdminPostsTab({
               <button
                 type="button"
                 onClick={clearFilters}
-                className="lumina-focus-ring inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--soft)] px-4 py-2 text-xs font-medium text-[var(--text)] hover:border-[var(--line-strong)] sm:min-h-0 sm:px-3.5 sm:py-1.5"
+                className="lumina-focus-ring inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--soft)] px-3.5 text-xs font-medium text-[var(--text)] hover:border-[var(--line-strong)]"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Clear Filters</span>
@@ -591,7 +591,7 @@ export const AdminPostsTab = memo(function AdminPostsTab({
             <button
               type="button"
               onClick={onNewPost}
-              className="lumina-focus-ring inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-[var(--signal)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--signal-hot)] sm:min-h-0 sm:px-3.5 sm:py-1.5"
+              className="lumina-focus-ring inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--signal)] px-3.5 text-xs font-semibold text-white hover:bg-[var(--signal-hot)]"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Create Post</span>
@@ -600,27 +600,30 @@ export const AdminPostsTab = memo(function AdminPostsTab({
         </div>
       ) : (
         <>
-          {/* Mobile Card List (zero horizontal table scrolling on phones) */}
-          <div className="space-y-3 md:hidden">
-            {filteredRows.map(({ post, catName, wordCount, helpful }) => (
-              <div key={post.id} className="soothing-card rounded-xl p-4">
-                <div className="flex items-start justify-between gap-3">
+          {/* Mobile & Touch Card List (reorder, change section, edit cleanly) */}
+          <div className="space-y-2.5 md:hidden">
+            {filteredRows.map(({ post, wordCount, helpful }, rowIdx) => (
+              <div key={post.id} className="soothing-card rounded-xl p-3.5">
+                <div className="flex items-start justify-between gap-2.5">
                   <button
                     type="button"
                     onClick={() => onEditPost(post)}
-                    className="min-w-0 flex-1 text-left"
+                    className="min-w-0 flex-1 cursor-pointer text-left"
                   >
                     <p className="line-clamp-2 font-display text-sm font-semibold leading-snug text-[var(--text)]">
+                      <span className="mr-1.5 font-mono text-[11px] font-medium text-[var(--subtle)]">
+                        {String(post.order).padStart(2, '0')}
+                      </span>
                       {post.featured && (
                         <Star
                           aria-label="Featured post"
-                          className="mr-1.5 inline-block h-3.5 w-3.5 -translate-y-[1px] fill-amber-400 text-amber-400"
+                          className="mr-1 inline-block h-3.5 w-3.5 -translate-y-[1px] fill-amber-400 text-amber-400"
                         />
                       )}
                       {post.title}
                     </p>
-                    <p className="mt-1 text-xs text-[var(--subtle)]">
-                      {catName} · {wordCount} words · {formatDateShort(post.updatedAt)}
+                    <p className="mt-1 text-[11px] text-[var(--subtle)]">
+                      {wordCount} words · {formatDateShort(post.updatedAt)}
                       {helpful > 0 ? ` · ${helpful} helpful` : ''}
                     </p>
                   </button>
@@ -636,63 +639,70 @@ export const AdminPostsTab = memo(function AdminPostsTab({
                     options={STATUS_OPTIONS}
                   />
                 </div>
-                <div className="mt-3 grid grid-cols-6 gap-1 border-t border-[var(--line)] pt-2.5">
-                  <button
-                    type="button"
-                    aria-pressed={post.featured}
-                    aria-label={post.featured ? `Unfeature ${post.title}` : `Feature ${post.title}`}
-                    onClick={() => onToggleFeatured(post.id, !post.featured)}
-                    className={`grid min-h-[42px] place-items-center rounded-lg transition-colors ${
-                      post.featured
-                        ? 'bg-amber-500/10 text-amber-500'
-                        : 'text-[var(--subtle)] hover:bg-[var(--soft)] hover:text-[var(--text)]'
-                    }`}
-                  >
-                    <Star className={`h-4 w-4 ${post.featured ? 'fill-current' : ''}`} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onViewPost(post.id)}
-                    aria-label={`View ${post.title}`}
-                    className="grid min-h-[42px] place-items-center rounded-lg text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--text)]"
-                  >
-                    <Eye className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onEditPost(post)}
-                    aria-label={`Edit ${post.title}`}
-                    className="grid min-h-[42px] place-items-center rounded-lg text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--text)]"
-                  >
-                    <Edit3 className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onDuplicatePost(post)}
-                    aria-label={`Duplicate ${post.title}`}
-                    className="grid min-h-[42px] place-items-center rounded-lg text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--text)]"
-                  >
-                    <Copy className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      exportSinglePostAsMarkdown(post, catName);
-                      onNotify(`Downloaded "${post.slug}.md".`);
-                    }}
-                    aria-label={`Export ${post.title}`}
-                    className="grid min-h-[42px] place-items-center rounded-lg text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--text)]"
-                  >
-                    <Download className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onRequestDelete(post)}
-                    aria-label={`Delete ${post.title}`}
-                    className="grid min-h-[42px] place-items-center rounded-lg text-[var(--muted)] hover:bg-rose-500/10 hover:text-rose-400"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+
+                {/* Touch-friendly Section picker + Actions row */}
+                <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[var(--line)] pt-2.5">
+                  <div className="min-w-0 flex-1">
+                    <LuminaDropdown
+                      ariaLabel={`Change section for ${post.title}`}
+                      value={post.categoryId}
+                      onChange={(val) => changePostCategory(post.id, val)}
+                      variant="inline"
+                      size="xs"
+                      searchable={false}
+                      menuWidth={190}
+                      options={categories.map((cat) => ({ value: cat.id, label: cat.name }))}
+                    />
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-0.5">
+                    {canReorder && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={rowIdx === 0}
+                          onClick={() => moveByDelta(post.id, -1)}
+                          aria-label={`Move ${post.title} up`}
+                          className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-[var(--muted)] active:bg-[var(--soft)] disabled:opacity-25"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={rowIdx === filteredRows.length - 1}
+                          onClick={() => moveByDelta(post.id, 1)}
+                          aria-label={`Move ${post.title} down`}
+                          className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-[var(--muted)] active:bg-[var(--soft)] disabled:opacity-25"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onViewPost(post.id)}
+                      aria-label={`View ${post.title}`}
+                      className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-[var(--muted)] active:bg-[var(--soft)]"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onEditPost(post)}
+                      aria-label={`Edit ${post.title}`}
+                      className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-[var(--signal)] active:bg-[var(--signal-soft)]"
+                    >
+                      <Edit3 className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onRequestDelete(post)}
+                      aria-label={`Delete ${post.title}`}
+                      className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-[var(--muted)] active:bg-rose-500/10 hover:text-rose-500"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
