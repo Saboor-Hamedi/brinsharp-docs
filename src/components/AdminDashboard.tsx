@@ -36,6 +36,7 @@ interface AdminDashboardProps {
   onDeletePost: (postId: string) => void;
   onStatusChange: (postId: string, status: DocStatus) => void;
   onToggleFeatured: (postId: string, featured: boolean) => void;
+  onReorderPosts: (orderedIds: string[]) => void;
   onViewPost: (postId: string) => void;
   onUpdateConfig: (config: SiteConfig) => void;
   onUpdateCategories: (categories: DocCategory[]) => void;
@@ -77,6 +78,7 @@ export const AdminDashboard = memo(function AdminDashboard({
   onDeletePost,
   onStatusChange,
   onToggleFeatured,
+  onReorderPosts,
   onViewPost,
   onUpdateConfig,
   onUpdateCategories,
@@ -239,6 +241,7 @@ export const AdminDashboard = memo(function AdminDashboard({
             onRequestDelete={setDeleteTarget}
             onStatusChange={onStatusChange}
             onToggleFeatured={onToggleFeatured}
+            onReorderPosts={onReorderPosts}
             onViewPost={onViewPost}
             onNotify={onNotify}
           />

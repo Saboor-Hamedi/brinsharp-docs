@@ -102,6 +102,7 @@ const FOLDER_CATEGORY_META: Record<string, { id: string; name: string; descripti
 
 const ROOT_CATEGORY_BY_STEM = new Map<string, string>([
   ['introduction', 'getting-started'],
+  ['installation', 'getting-started'],
   ['lumina', 'getting-started'],
   ['how-to-ask-lumina', 'getting-started'],
   ['shortcuts', 'getting-started'],
@@ -113,6 +114,7 @@ const ROOT_CATEGORY_BY_STEM = new Map<string, string>([
 
 const PREFERRED_ORDER: string[] = [
   'brain/Introduction.md',
+  'brain/installation.md',
   'brain/lumina.md',
   'brain/how-to-ask-lumina.md',
   'brain/shortcuts.md',
@@ -321,12 +323,26 @@ function buildTags(repoPath: string, categoryId: string, meta: Record<string, st
   return normalizeTags(raw);
 }
 
-function computeSortRank(repoPath: string, categoryOrder: number): number {
-  const preferredIdx = PREFERRED_ORDER.indexOf(repoPath);
-  if (preferredIdx >= 0 && repoPath !== 'brain/changelog.md') {
+function computeSortRank(
+  repoPath: string,
+  categoryOrder: number,
+  frontmatterOrder?: number
+): number {
+  if (frontmatterOrder !== undefined && Number.isFinite(frontmatterOrder)) {
+    return categoryOrder * 100 + frontmatterOrder;
+  }
+  const stem = repoPath.split('/').pop()?.replace(/\.md$/i, '') ?? '';
+  const numMatch = stem.match(/^(\d+)[-_]/);
+  if (numMatch) {
+    return categoryOrder * 100 + Number(numMatch[1]);
+  }
+  const preferredIdx = PREFERRED_ORDER.findIndex(
+    (p) => p.toLowerCase() === repoPath.toLowerCase()
+  );
+  if (preferredIdx >= 0 && repoPath.toLowerCase() !== 'brain/changelog.md') {
     return categoryOrder * 100 + preferredIdx;
   }
-  if (repoPath === 'brain/changelog.md') {
+  if (repoPath.toLowerCase() === 'brain/changelog.md') {
     return 900;
   }
   return categoryOrder * 100 + 50;
@@ -431,9 +447,24 @@ async function fetchBrainFilesFromGitHub(
     onProgress?.(`Downloaded ${downloaded}/${metaList.length} guides from GitHub brain/...`);
   }
 
+  const parsedMeta = new Map<string, { body: string; meta: Record<string, string> }>();
+  for (const { item } of metaList) {
+    parsedMeta.set(item.path, stripFrontmatter(rawContents.get(item.path) ?? ''));
+  }
+
   const sorted = [...metaList].sort((a, b) => {
-    const rankA = computeSortRank(a.item.path, a.category.order);
-    const rankB = computeSortRank(b.item.path, b.category.order);
+    const orderA = Number(parsedMeta.get(a.item.path)?.meta.order);
+    const orderB = Number(parsedMeta.get(b.item.path)?.meta.order);
+    const rankA = computeSortRank(
+      a.item.path,
+      a.category.order,
+      Number.isFinite(orderA) && parsedMeta.get(a.item.path)?.meta.order !== undefined ? orderA : undefined
+    );
+    const rankB = computeSortRank(
+      b.item.path,
+      b.category.order,
+      Number.isFinite(orderB) && parsedMeta.get(b.item.path)?.meta.order !== undefined ? orderB : undefined
+    );
     if (rankA !== rankB) return rankA - rankB;
     return a.item.path.localeCompare(b.item.path, undefined, { numeric: true });
   });
@@ -441,8 +472,7 @@ async function fetchBrainFilesFromGitHub(
   const categoryMap = new Map<string, DerivedCategory>();
   const files: ParsedBrainFile[] = sorted.map(({ item, slug, category }, idx) => {
     categoryMap.set(category.id, category);
-    const raw = rawContents.get(item.path) ?? '';
-    const { body, meta } = stripFrontmatter(raw);
+    const { body, meta } = parsedMeta.get(item.path) ?? { body: '', meta: {} };
     const title = extractTitle(body, meta, item.path);
     const excerpt = extractExcerpt(body, meta, title);
     const rewritten = rewriteInternalMarkdownLinks(body, item.path, pathToSlug)
@@ -490,24 +520,30 @@ export async function syncGitHubBrainToFirestore(
       getDocs(query(collection(db, 'docPosts'), limit(250))),
     ]);
     const existingCatIds = new Set(existingCatSnap.docs.map((d) => d.id));
-    const existingPostIds = new Set(existingPostSnap.docs.map((d) => d.id));
+    const existingPostsById = new Map(
+      existingPostSnap.docs.map((d) => [d.id, d.data() as Record<string, unknown>])
+    );
+    const existingPostIds = new Set(existingPostsById.keys());
+    const maxExistingOrder = existingPostSnap.docs.reduce((max, d) => {
+      const o = d.data().order;
+      return typeof o === 'number' && Number.isFinite(o) ? Math.max(max, o) : max;
+    }, 0);
 
     // Step 1: Commit categories & siteConfig first so docPosts create rules pass exists() checks
     onProgress?.(`Writing ${categories.length} categories to Firestore...`);
     const catBatch = writeBatch(db);
     for (const cat of categories) {
-      const catRef = doc(db, 'docCategories', cat.id);
-      const mutableCat = {
+      if (existingCatIds.has(cat.id)) {
+        // Preserve admin-customized category name, description, and order
+        continue;
+      }
+      catBatch.set(doc(db, 'docCategories', cat.id), {
+        id: cat.id,
         name: cat.name.slice(0, 60),
         description: cat.description.slice(0, 200),
         order: Math.max(1, Math.round(cat.order)),
         updatedAt: serverTimestamp(),
-      };
-      if (existingCatIds.has(cat.id)) {
-        catBatch.update(catRef, mutableCat);
-      } else {
-        catBatch.set(catRef, { id: cat.id, ...mutableCat });
-      }
+      });
     }
     catBatch.set(doc(db, 'siteConfig', 'main'), {
       siteName: DEFAULT_SITE_CONFIG.siteName.slice(0, 60),
@@ -520,9 +556,10 @@ export async function syncGitHubBrainToFirestore(
     });
     await catBatch.commit();
 
-    // Step 2: Upsert all GitHub brain/ posts in safe chunks
+    // Step 2: Upsert all GitHub brain/ posts in safe chunks (preserving dynamic order!)
     stage = 'docPosts';
     const authorName = cleanText(adminName || DEFAULT_SITE_CONFIG.adminName, 60) || 'Admin';
+    let nextNewOrder = maxExistingOrder + 1;
     const CHUNK_SIZE = 20;
     for (let i = 0; i < files.length; i += CHUNK_SIZE) {
       const chunk = files.slice(i, i + CHUNK_SIZE);
@@ -530,27 +567,35 @@ export async function syncGitHubBrainToFirestore(
       const postBatch = writeBatch(db);
       for (const file of chunk) {
         const postRef = doc(db, 'docPosts', file.id);
-        const mutablePost = {
-          slug: file.slug,
-          title: file.title,
-          excerpt: file.excerpt,
-          categoryId: file.categoryId,
-          status: 'published' as const,
-          order: file.order,
-          featured: file.featured,
-          tags: file.tags,
-          content: file.content,
-          author: authorName,
-          updatedAt: serverTimestamp(),
-        };
-        if (existingPostIds.has(file.id)) {
-          postBatch.update(postRef, mutablePost);
+        const existingData = existingPostsById.get(file.id);
+        if (existingData) {
+          // Existing post: update content/metadata, preserve admin's dynamic order, category, status, featured
+          postBatch.update(postRef, {
+            slug: file.slug,
+            title: file.title,
+            excerpt: file.excerpt,
+            tags: file.tags,
+            content: file.content,
+            author: authorName,
+            updatedAt: serverTimestamp(),
+          });
         } else {
+          const assignedOrder = maxExistingOrder > 0 ? nextNewOrder++ : file.order;
           postBatch.set(postRef, {
             id: file.id,
-            ...mutablePost,
+            slug: file.slug,
+            title: file.title,
+            excerpt: file.excerpt,
+            categoryId: file.categoryId,
+            status: 'published' as const,
+            order: assignedOrder,
+            featured: file.featured,
+            tags: file.tags,
+            content: file.content,
+            author: authorName,
             authorUid: uid,
             createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
           });
         }
       }

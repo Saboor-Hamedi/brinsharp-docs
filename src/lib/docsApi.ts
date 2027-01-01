@@ -694,6 +694,49 @@ export class DocsClient {
     return { ok: true, data: { count, posts: [...this.#cachedPosts] } };
   }
 
+  public async reorderPosts(
+    orderedIds: string[]
+  ): Promise<DocsApiResult<{ posts: DocPost[] }>> {
+    if (!authClient.isAdmin()) return { ok: false, error: 'Administrator privileges required.' };
+    try {
+      const orderById = new Map(orderedIds.map((id, idx) => [id, idx + 1]));
+      const changed = this.#cachedPosts.filter((p) => {
+        const nextOrder = orderById.get(p.id);
+        return nextOrder !== undefined && nextOrder !== p.order;
+      });
+
+      if (changed.length > 0) {
+        const CHUNK_SIZE = 40;
+        for (let i = 0; i < changed.length; i += CHUNK_SIZE) {
+          const batch = writeBatch(db);
+          for (const p of changed.slice(i, i + CHUNK_SIZE)) {
+            const nextOrder = orderById.get(p.id)!;
+            batch.update(doc(db, 'docPosts', p.id), {
+              order: nextOrder,
+              updatedAt: serverTimestamp(),
+            });
+          }
+          await batch.commit();
+        }
+      }
+
+      const nowIso = new Date().toISOString();
+      this.#cachedPosts = this.#cachedPosts
+        .map((p) => {
+          const nextOrder = orderById.get(p.id);
+          return nextOrder !== undefined ? { ...p, order: nextOrder, updatedAt: nowIso } : p;
+        })
+        .sort((a, b) => a.order - b.order);
+
+      invalidateDocsCache();
+      return { ok: true, data: { posts: [...this.#cachedPosts] } };
+    } catch (error) {
+      const quotaMsg = formatFirebaseQuotaMessage(error);
+      if (quotaMsg) return { ok: false, error: quotaMsg };
+      handleFirestoreError(error, OperationType.WRITE, 'docPosts/reorder');
+    }
+  }
+
   public async resetDefaults(
     onProgress?: (msg: string) => void
   ): Promise<DocsApiResult<DocsFetchPayload & { syncResult?: GitHubBrainSyncResult }>> {

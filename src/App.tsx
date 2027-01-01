@@ -403,6 +403,30 @@ export default function App() {
     [isAdmin, notify]
   );
 
+  const handleReorderPosts = useCallback(
+    async (orderedIds: string[]) => {
+      if (!isAdmin) return;
+      const orderById = new Map(orderedIds.map((id, idx) => [id, idx + 1]));
+      setPosts((prev) =>
+        prev
+          .map((p) => {
+            const nextOrder = orderById.get(p.id);
+            return nextOrder !== undefined ? { ...p, order: nextOrder } : p;
+          })
+          .sort((a, b) => a.order - b.order)
+      );
+      const res = await docsClient.reorderPosts(orderedIds);
+      if (!res.ok || !res.data) {
+        notify(res.error ?? 'Could not save order.');
+        void refreshDocs(true);
+        return;
+      }
+      setPosts(res.data.posts);
+      notify('Order saved.');
+    },
+    [isAdmin, notify, refreshDocs]
+  );
+
   const handleUpdateConfig = useCallback(
     async (nextConfig: SiteConfig) => {
       if (!isAdmin) return;
@@ -639,6 +663,7 @@ export default function App() {
                     onDeletePost={(id) => void handleDeletePost(id)}
                     onStatusChange={(id, status) => void handleStatusChange(id, status)}
                     onToggleFeatured={(id, featured) => void handleToggleFeatured(id, featured)}
+                    onReorderPosts={(orderedIds) => void handleReorderPosts(orderedIds)}
                     onViewPost={handleReadDocs}
                     onUpdateConfig={(cfg) => void handleUpdateConfig(cfg)}
                     onUpdateCategories={(cats) => void handleUpdateCategories(cats)}
