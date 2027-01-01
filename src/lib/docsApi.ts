@@ -612,9 +612,20 @@ export class DocsClient {
       return { ok: false, error: `Cannot delete "${blocked.name}" while posts still reference it.` };
     }
     try {
+      const existingIds = new Set(this.#cachedCategories.map((c) => c.id));
       const batch = writeBatch(db);
       for (const c of clean) {
-        batch.set(doc(db, 'docCategories', c.id), { ...c, updatedAt: serverTimestamp() });
+        const ref = doc(db, 'docCategories', c.id);
+        if (existingIds.has(c.id)) {
+          batch.update(ref, {
+            name: c.name,
+            description: c.description,
+            order: c.order,
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          batch.set(ref, { ...c, updatedAt: serverTimestamp() });
+        }
       }
       for (const old of removed) {
         batch.delete(doc(db, 'docCategories', old.id));

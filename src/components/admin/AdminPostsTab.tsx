@@ -81,6 +81,8 @@ export const AdminPostsTab = memo(function AdminPostsTab({
   const [newSectionName, setNewSectionName] = useState('');
   const [editingCatId, setEditingCatId] = useState<string | null>(null);
   const [editingCatName, setEditingCatName] = useState('');
+  const [draggedCatId, setDraggedCatId] = useState<string | null>(null);
+  const [dragOverCatId, setDragOverCatId] = useState<string | null>(null);
 
   const catMap = useMemo(
     () => new Map(categories.map((c) => [c.id, c.name])),
@@ -245,6 +247,17 @@ export const AdminPostsTab = memo(function AdminPostsTab({
     if (idx < 0 || nextIdx < 0 || nextIdx >= list.length) return;
     const [item] = list.splice(idx, 1);
     list.splice(nextIdx, 0, item);
+    onUpdateCategories(list.map((c, i) => ({ ...c, order: i + 1 })));
+  };
+
+  const handleDropSection = (sourceId: string, targetId: string) => {
+    if (sourceId === targetId) return;
+    const list = [...sortedCategories];
+    const fromIdx = list.findIndex((c) => c.id === sourceId);
+    const toIdx = list.findIndex((c) => c.id === targetId);
+    if (fromIdx < 0 || toIdx < 0) return;
+    const [moved] = list.splice(fromIdx, 1);
+    list.splice(toIdx, 0, moved);
     onUpdateCategories(list.map((c, i) => ({ ...c, order: i + 1 })));
   };
 
@@ -437,9 +450,47 @@ export const AdminPostsTab = memo(function AdminPostsTab({
             {sortedCategories.map((cat, idx) => {
               const count = posts.filter((p) => p.categoryId === cat.id).length;
               const isEditing = editingCatId === cat.id;
+              const isDraggingCat = draggedCatId === cat.id;
+              const isDragOverCat = dragOverCatId === cat.id && draggedCatId !== cat.id;
               return (
-                <div key={cat.id} className="flex items-center justify-between gap-2 px-3 py-2">
+                <div
+                  key={cat.id}
+                  draggable={!isEditing}
+                  onDragStart={(e) => {
+                    if (isEditing) return;
+                    setDraggedCatId(cat.id);
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', cat.id);
+                  }}
+                  onDragOver={(e) => {
+                    if (!draggedCatId) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    if (dragOverCatId !== cat.id) setDragOverCatId(cat.id);
+                  }}
+                  onDragLeave={() => {
+                    if (dragOverCatId === cat.id) setDragOverCatId(null);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const srcId = draggedCatId ?? e.dataTransfer.getData('text/plain');
+                    setDraggedCatId(null);
+                    setDragOverCatId(null);
+                    if (srcId) handleDropSection(srcId, cat.id);
+                  }}
+                  onDragEnd={() => {
+                    setDraggedCatId(null);
+                    setDragOverCatId(null);
+                  }}
+                  className={`flex items-center justify-between gap-2 px-3 py-2 transition-colors ${
+                    isDraggingCat ? 'opacity-45' : ''
+                  } ${isDragOverCat ? 'shadow-[inset_0_2px_0_var(--signal)]' : ''}`}
+                >
                   <div className="flex min-w-0 flex-1 items-center gap-2">
+                    <GripVertical
+                      aria-label={`Drag to reorder ${cat.name}`}
+                      className="h-3.5 w-3.5 shrink-0 cursor-grab text-[var(--subtle)] opacity-60 hover:opacity-100 active:cursor-grabbing"
+                    />
                     <span className="font-mono text-[11px] text-[var(--subtle)]">
                       {String(idx + 1).padStart(2, '0')}
                     </span>

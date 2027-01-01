@@ -449,14 +449,19 @@ export default function App() {
   const handleUpdateCategories = useCallback(
     async (nextCategories: DocCategory[]) => {
       if (!isAdmin) return;
-      const res = await docsClient.updateCategories(nextCategories);
+      const sorted = [...nextCategories].sort((a, b) => a.order - b.order);
+      const prev = categories;
+      setCategories(sorted);
+      const res = await docsClient.updateCategories(sorted);
       if (!res.ok || !res.data?.categories) {
-        notify(res.error ?? 'Could not update categories.');
+        setCategories(prev);
+        notify(res.error ?? 'Could not update sections.');
         return;
       }
       setCategories(res.data.categories);
+      notify('Sections saved.');
     },
-    [isAdmin, notify]
+    [isAdmin, categories, notify]
   );
 
   const handleCreateCategoryInline = useCallback(
