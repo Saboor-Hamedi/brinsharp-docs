@@ -1,8 +1,8 @@
 import type { DocCategory, DocPost, SiteConfig, ViewMode } from '../types/docs';
 
-export const DEFAULT_SEO_TITLE = 'Brinsharp Documentation – Local-First Workspace Docs';
+export const DEFAULT_SEO_TITLE = 'Brinsharp — Write, Think, Stay Organized';
 export const DEFAULT_SEO_DESCRIPTION =
-  'Explore Brinsharp docs, keyboard shortcuts, and an interactive preview of the local-first Tauri 2.0 & Rust workspace with 28 languages and RTL.';
+  'A fast, private desktop workspace for your notes, visual boards, and AI assistant — saved right on your computer. Free for macOS, Windows, and Linux.';
 export const DEFAULT_SITE_URL = 'https://brinsharp.com';
 export const OG_IMAGE_PATH = '/og-image.jpg';
 
@@ -54,8 +54,9 @@ export function resolveRouteSeo(input: {
   categories?: DocCategory[];
   config?: SiteConfig;
 }): RouteSeoMeta {
-  const siteName = input.config?.siteName?.trim() || 'Brinsharp';
-  const baseTitle = `${siteName} Documentation – Local-First Workspace Docs`;
+  const rawName = input.config?.siteName?.trim() || '';
+  const siteName = !rawName || /^lumina/i.test(rawName) ? 'Brinsharp' : rawName;
+  const baseTitle = `${siteName} — Write, Think, Stay Organized`;
 
   if (input.view === 'auth' || input.view === 'dashboard' || input.view === 'admin') {
     const label =
@@ -66,8 +67,8 @@ export function resolveRouteSeo(input: {
         : 'Sign In';
     return {
       view: input.view,
-      title: `${label} – ${siteName} Docs`,
-      description: `Manage your ${siteName} documentation workspace, saved bookmarks, and settings.`,
+      title: `${label} – ${siteName}`,
+      description: `Manage your ${siteName} workspace, saved bookmarks, and settings.`,
       canonicalPath: `/${input.view}`,
       ogType: 'website',
       robots: 'noindex, nofollow',
@@ -77,9 +78,9 @@ export function resolveRouteSeo(input: {
   if (input.view === 'shortcuts') {
     return {
       view: 'shortcuts',
-      title: `Keyboard Shortcuts – ${siteName} Docs`,
+      title: `Keyboard Shortcuts – ${siteName}`,
       description:
-        'Complete reference of keyboard shortcuts for Brinsharp editor splits, command palette, integrated terminal, spatial canvas, and fast navigation.',
+        'Quick keyboard shortcuts for Brinsharp to write faster, navigate effortlessly, and organize your workspace.',
       canonicalPath: '/shortcuts',
       ogType: 'website',
       robots: 'index, follow',
@@ -90,13 +91,13 @@ export function resolveRouteSeo(input: {
     const post = input.activePost;
     if (post && post.status === 'published') {
       const catName =
-        input.categories?.find((c) => c.id === post.categoryId)?.name ?? 'Documentation';
+        input.categories?.find((c) => c.id === post.categoryId)?.name ?? 'Guides';
       const titleCandidate = `${post.title} – ${siteName} Docs`;
       return {
         view: 'docs',
         title: titleCandidate.length <= 68 ? titleCandidate : clampText(titleCandidate, 68),
         description: clampText(
-          post.excerpt || `Read the ${post.title} guide in ${siteName} documentation.`,
+          post.excerpt || `Read the ${post.title} guide on ${siteName}.`,
           160
         ),
         canonicalPath: `/docs/${encodeURIComponent(post.slug)}`,
@@ -115,9 +116,9 @@ export function resolveRouteSeo(input: {
 
     return {
       view: 'docs',
-      title: `Documentation Guides – ${siteName} Docs`,
+      title: `Guides & Documentation – ${siteName}`,
       description:
-        'Browse step-by-step Brinsharp guides covering installation, Tauri 2.0 architecture, Markdown splits, spatial canvas, terminal, AI diffs, and RTL.',
+        'Step-by-step Brinsharp guides covering setup, notes, visual boards, keyboard shortcuts, AI workflows, and customization.',
       canonicalPath: '/docs',
       ogType: 'website',
       robots: 'index, follow',
@@ -127,9 +128,7 @@ export function resolveRouteSeo(input: {
   return {
     view: 'home',
     title: baseTitle,
-    description: clampText(input.config?.tagline
-      ? `${DEFAULT_SEO_DESCRIPTION}`
-      : DEFAULT_SEO_DESCRIPTION, 160),
+    description: DEFAULT_SEO_DESCRIPTION,
     canonicalPath: '/',
     ogType: 'website',
     robots: 'index, follow',

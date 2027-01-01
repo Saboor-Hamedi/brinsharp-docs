@@ -90,9 +90,10 @@ export const KineticHeroCanvas = memo(function KineticHeroCanvas({
     const draw = () => {
       ctx.clearRect(0, 0, width, height);
 
-      const cx = width * (width < 768 ? 0.58 : 0.74) + pointerX * 0.55;
-      const cy = height * 0.48 + pointerY * 0.55;
-      const scale = Math.min(1.12, Math.max(0.52, width / 1280));
+      const isMobile = width < 768;
+      const cx = width * (isMobile ? 0.5 : 0.74) + pointerX * 0.55;
+      const cy = height * (isMobile ? 0.62 : 0.48) + pointerY * 0.55;
+      const scale = Math.min(1.12, Math.max(0.56, width / (isMobile ? 860 : 1280)));
 
       for (let r = 0; r < rings.length; r++) {
         ctx.beginPath();
@@ -235,11 +236,7 @@ export const KineticHeroCanvas = memo(function KineticHeroCanvas({
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-[1] h-full w-full"
-      style={{
-        maskImage: 'linear-gradient(to right, transparent 6%, #0002 38%, #000 68%)',
-        WebkitMaskImage: 'linear-gradient(to right, transparent 6%, #0002 38%, #000 68%)',
-      }}
+      className="pointer-events-none absolute inset-0 z-[1] h-full w-full md:[mask-image:linear-gradient(to_right,transparent_6%,#0002_38%,#000_68%)] md:[-webkit-mask-image:linear-gradient(to_right,transparent_6%,#0002_38%,#000_68%)]"
     />
   );
 });

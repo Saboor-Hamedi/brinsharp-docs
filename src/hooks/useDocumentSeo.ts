@@ -41,7 +41,9 @@ export function useDocumentSeo(params: {
     upsertMeta('meta[name="description"]', 'name', 'description', meta.description);
     upsertMeta('meta[name="robots"]', 'name', 'robots', meta.robots);
     upsertMeta('meta[property="og:type"]', 'property', 'og:type', meta.ogType);
-    upsertMeta('meta[property="og:site_name"]', 'property', 'og:site_name', `${config.siteName || 'Brinsharp'} Documentation`);
+    const rawSiteName = config.siteName?.trim() || '';
+    const safeSiteName = !rawSiteName || /^lumina/i.test(rawSiteName) ? 'Brinsharp' : rawSiteName;
+    upsertMeta('meta[property="og:site_name"]', 'property', 'og:site_name', safeSiteName);
     upsertMeta('meta[property="og:title"]', 'property', 'og:title', meta.title);
     upsertMeta('meta[property="og:description"]', 'property', 'og:description', meta.description);
     upsertMeta('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);

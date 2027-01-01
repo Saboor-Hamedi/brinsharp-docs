@@ -139,24 +139,24 @@ export const HomeView = memo(function HomeView({
         <KineticHeroCanvas theme={theme} />
         <div className="hero-vignette pointer-events-none absolute inset-0 z-[2]" aria-hidden="true" />
 
-        <div className="relative z-[3] flex flex-1 items-center py-16 lg:py-24">
+        <div className="relative z-[3] flex flex-1 items-start pb-8 pt-10 md:items-center md:py-16 lg:py-24">
           <div className="mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-12">
-            <div className="max-w-[820px]">
-              <p className="mb-6 font-mono text-[12px] font-medium tracking-[0.08em] text-[var(--muted)] sm:mb-7">
+            <div className="max-w-[780px]">
+              <p className="mb-3 font-mono text-[11px] font-medium tracking-[0.08em] text-[var(--muted)] sm:mb-6 sm:text-[12px]">
                 FREE &amp; OPEN SOURCE · {release.tagName}
               </p>
 
-              <h1 className="text-balance font-display text-[clamp(3rem,7.2vw,6.2rem)] font-bold leading-[0.98] tracking-[-0.045em] text-[var(--text)]">
+              <h1 className="text-balance font-display text-[clamp(2.25rem,7vw,5.8rem)] font-bold leading-[1.02] tracking-[-0.04em] text-[var(--text)]">
                 Write, think,
                 <br />
                 <span className="text-[var(--signal)]">stay organized.</span>
               </h1>
 
-              <p className="mt-6 max-w-[46ch] text-[clamp(1.05rem,1.45vw,1.22rem)] leading-[1.65] text-[var(--muted)] sm:mt-7">
+              <p className="mt-4 max-w-[38ch] text-[14.5px] leading-[1.6] text-[var(--muted)] sm:mt-6 sm:max-w-[46ch] sm:text-[18px]">
                 A fast, private desktop workspace for your notes, visual boards, and AI assistant — saved right on your computer.
               </p>
 
-              <div className="mt-8 flex flex-col gap-2.5 sm:mt-10 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+              <div className="mt-6 flex flex-wrap items-center gap-2 sm:mt-8 sm:gap-3">
                 <a
                   href={heroDownloadUrl}
                   target="_blank"
@@ -168,44 +168,40 @@ export const HomeView = memo(function HomeView({
                       source: 'hero',
                     })
                   }
-                  className="inline-flex h-12 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl bg-[var(--signal)] px-6 text-[14px] font-semibold text-white shadow-sm transition-colors hover:bg-[var(--signal-hot)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--signal)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--page)] sm:h-11 sm:w-auto sm:rounded-full"
+                  className="inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[var(--signal)] px-4 text-[12.5px] font-semibold text-white shadow-sm transition-colors hover:bg-[var(--signal-hot)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--signal)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--page)] sm:h-11 sm:px-6 sm:text-[14px]"
                 >
-                  <OsIcon os={detectedOs} className="h-4 w-4 shrink-0" />
+                  <OsIcon os={detectedOs} className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
                   <span>{primaryDownloadText}</span>
                 </a>
 
-                <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:items-center sm:gap-2.5">
-                  <a
-                    href="#try-brinsharp"
-                    className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[var(--line-strong)] bg-[var(--surface)]/90 px-4 text-[13.5px] font-medium text-[var(--text)] backdrop-blur-sm transition-colors hover:border-[var(--signal)] hover:text-[var(--signal)] sm:rounded-full sm:px-5 sm:text-[14px]"
-                  >
-                    <span>Live Preview</span>
-                    <ArrowRight className="h-3.5 w-3.5 shrink-0" />
-                  </a>
+                <a
+                  href="#try-brinsharp"
+                  className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--line-strong)] bg-[var(--surface)]/90 px-3.5 text-[12.5px] font-medium text-[var(--text)] backdrop-blur-sm transition-colors hover:border-[var(--signal)] hover:text-[var(--signal)] sm:h-11 sm:px-5 sm:text-[14px]"
+                >
+                  <span>Preview</span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                </a>
 
-                  <a
-                    href={config.repoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[var(--line)] bg-[var(--surface)]/70 px-4 text-[13.5px] font-medium text-[var(--muted)] backdrop-blur-sm transition-colors hover:border-[var(--line-strong)] hover:text-[var(--text)] sm:rounded-full sm:border-transparent sm:bg-transparent sm:px-3.5 sm:text-[14px]"
-                  >
-                    <span>GitHub</span>
-                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
-                  </a>
-                </div>
+                <a
+                  href={config.repoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-9 items-center justify-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[12.5px] font-medium text-[var(--muted)] transition-colors hover:text-[var(--text)] sm:h-11 sm:px-3.5 sm:text-[14px]"
+                >
+                  <span>GitHub</span>
+                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
+                </a>
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-[var(--subtle)] sm:mt-5">
-                <span>
-                  Free for macOS, Windows &amp; Linux ·{' '}
-                  <a
-                    href="#download"
-                    className="underline decoration-[var(--line-strong)] underline-offset-4 hover:text-[var(--text)]"
-                  >
-                    See all downloads
-                  </a>
-                </span>
-              </div>
+              <p className="mt-3 text-[12px] text-[var(--subtle)] sm:mt-4 sm:text-[13px]">
+                macOS, Windows &amp; Linux ·{' '}
+                <a
+                  href="#download"
+                  className="underline decoration-[var(--line-strong)] underline-offset-4 hover:text-[var(--text)]"
+                >
+                  All downloads
+                </a>
+              </p>
             </div>
           </div>
         </div>
