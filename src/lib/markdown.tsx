@@ -107,7 +107,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
       return (
         <code
           key={key}
-          className="rounded border border-[var(--line)] bg-[var(--soft)] px-1.5 py-0.5 font-mono text-[0.86em] text-[var(--text)]"
+          className="font-mono text-[0.9em] font-medium text-[var(--signal)]"
         >
           {part.slice(1, -1)}
         </code>

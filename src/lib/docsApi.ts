@@ -90,7 +90,11 @@ export class DocsClient {
   public async fetchDocs(options?: {
     force?: boolean;
   }): Promise<DocsApiResult<DocsFetchPayload>> {
-    await authClient.waitForReady();
+    // Don't let slow Auth initialization stall public docs forever on refresh
+    await Promise.race([
+      authClient.waitForReady(),
+      new Promise<void>((resolve) => setTimeout(resolve, 2500)),
+    ]);
     const isAdmin = authClient.isAdmin();
 
     // Serve fresh local cache to eliminate redundant Firestore reads on quick reloads
@@ -108,27 +112,32 @@ export class DocsClient {
     }
 
     try {
-      const catSnap = await getDocs(query(collection(db, 'docCategories'), limit(30)));
+      const postQuery = isAdmin
+        ? query(collection(db, 'docPosts'), limit(250))
+        : query(collection(db, 'docPosts'), where('status', '==', 'published'), limit(200));
+
+      // Fetch categories, posts, config, and feedback in parallel (3-4x faster load)
+      const [catSnap, postSnap, cfgSnap, fbSnap] = await Promise.all([
+        getDocs(query(collection(db, 'docCategories'), limit(30))),
+        getDocs(postQuery),
+        getDoc(doc(db, 'siteConfig', 'main')).catch(() => null),
+        getDocs(query(collection(db, 'docFeedback'), limit(200))).catch(() => null),
+      ]);
+
       const categories = catSnap.docs
         .map((d) => mapDocCategory(d.id, d.data() as Record<string, unknown>))
         .sort((a, b) => a.order - b.order);
 
-      const postQuery = isAdmin
-        ? query(collection(db, 'docPosts'), limit(250))
-        : query(collection(db, 'docPosts'), where('status', '==', 'published'), limit(200));
-      const postSnap = await getDocs(postQuery);
       const posts = postSnap.docs
         .map((d) => mapDocPost(d.id, d.data() as Record<string, unknown>))
         .sort((a, b) => a.order - b.order);
 
       let config: SiteConfig = { ...DEFAULT_SITE_CONFIG };
-      const cfgSnap = await getDoc(doc(db, 'siteConfig', 'main')).catch(() => null);
       if (cfgSnap?.exists()) {
         config = mapSiteConfig(cfgSnap.data() as Record<string, unknown>);
       }
 
       const feedback: Record<string, DocFeedback> = {};
-      const fbSnap = await getDocs(query(collection(db, 'docFeedback'), limit(200))).catch(() => null);
       if (fbSnap) {
         for (const d of fbSnap.docs) {
           const data = d.data();

@@ -1,6 +1,6 @@
 import type { DocsPayload } from '../types/docs';
 
-const CACHE_KEY_PREFIX = 'lumina-docs-cache-v2';
+const CACHE_KEY_PREFIX = 'brinsharp-docs-cache-v3';
 const DEFAULT_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
 interface CachedDocsEnvelope {
